@@ -1,0 +1,22 @@
+// Uniformes e estado compartilhados por todo o mundo visual.
+import * as T from '../vendor/three.js';
+export const U = {
+  uTime: { value: 0 }, uWind: { value: .5 }, uPlayer: { value: new T.Vector3() }, uCam: { value: new T.Vector3() },
+  uFocus: { value: new T.Vector3() }, uHTex: { value: null }, uColTex: { value: null }, uLushTex: { value: null },
+  uGrid: { value: new T.Vector4() }, uCloud: { value: .5 }, uWet: { value: 0 }, uFar: { value: 200 },
+  uSunDir: { value: new T.Vector3(.4, .8, .3) }, uSunCol: { value: new T.Color(1, .95, .85) }, uSkyTop: { value: new T.Color(.25, .55, .9) },
+  uSkyHor: { value: new T.Color(.8, .9, 1) }, uSunVis: { value: 1 }, uNight: { value: 0 }, uAmb: { value: new T.Color(.6, .7, .8) },
+};
+export const Q = { level: 2, low: false, high: true, reduced: false };   // 0 baixa, 1 média, 2 alta
+export const G = { t: 0, dt: 0, paused: false, mode: 'boot', scene: null, camera: null, renderer: null };
+
+export const NOISE_GLSL = `
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+`;
+export const CLOUD_GLSL = `
+uniform float uTime,uCloud,uNight;
+float cloudShade(vec2 p){ float n=vnoise(p*.011+uTime*vec2(.012,.007))*.65+vnoise(p*.027+uTime*vec2(.02,.004))*.35;
+ return 1.-smoothstep(.62-uCloud*.25,.82-uCloud*.2,n)*.34*(1.-uNight); }
+`;

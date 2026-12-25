@@ -65,6 +65,9 @@ export function step() {
   if (!f.baleia) { const ok = parade.line.length >= 6; return { k: 'farol', i: 'farol', t: ok ? ['Cante no farol ao entardecer', 'Sing at the lighthouse at dusk'] : [`Leve seis filhotes ao farol, no fim da tarde (${parade.line.length}/6)`, `Bring six babies to the lighthouse at dusk (${parade.line.length}/6)`], p: { x: 96, z: 374 } }; }
   if (!f.bento) return { k: 'ilha', i: 'baleia', t: ['Fale com quem estava esperando na ilha', 'Talk to the one who was waiting on the island'], p: P('bento') };
   if (!f.festa) return { k: 'festa', i: 'bandeira', t: ['Diga à vó que está na hora da festa', 'Tell Gran it’s time for the party'], p: P('capitu') };
+  if (nw.length) return { k: 'casa', i: 'casa', t: [`Leve ${lista(nw.map(m => bb.nameOf(m.b.id)))} até o lago`, `Bring ${lista(nw.map(m => bb.nameOf(m.b.id)))} to the lake`], p: { x: 0, z: 0 } };
+  if (!f.mural) return { k: 'mural', i: 'mural', t: ['A vida segue: veja os pedidos no mural', 'Life goes on: see the requests on the board'], p: { x: -2.6, z: 46.4 } };
+  const w = bb.nearest(pl.pos.x, pl.pos.z); if (w) return { k: 'novo', i: 'canto', t: ['Tem filhote chorando por aí: cante e siga', 'A baby is crying out there: sing and follow'], p: w };
   return null;
 }
 const near1 = id => { const w = bb.wild.find(w => w.b.id === id), b = BY[id]; return w ? { x: w.m.x, z: w.m.z } : { x: (b.fit || b.p)[0], z: (b.fit || b.p)[1] }; };

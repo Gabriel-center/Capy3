@@ -16,7 +16,7 @@ const col = (x, z, r, top = 1e9, y = Y(x, z)) => addCollider({ x, z, r, y, top }
 export const sits = [];                                 // lugares de sentar e olhar: { x, z, yaw, k }
 const sit = (x, z, yaw, k) => sits.push({ x, z, yaw, k, y: Y(x, z) });
 export const at = (cx, cz, ry, dx, dz) => [cx + dx * Math.cos(ry) + dz * Math.sin(ry), cz - dx * Math.sin(ry) + dz * Math.cos(ry)];
-export const pilar = (x, z, top, r = 1.25, c = ST) => { const y = Y(x, z) - 1.2, h = top - y; const g = [cyl(r * .96, r * 1.18, h, c, 8, { jit: .12, col2: 0xb8b0a4 }).translate(0, h / 2, 0), cyl(r * .9, r * 1.02, .22, 0x86a85a, 8, { jit: .1 }).translate(0, h - .08, 0)]; put(g, x, z, x * 3, y); col(x, z, r * .98, top + .03, y); };
+export const pilar = (x, z, top, r = 1.25, c = ST) => { let y = Y(x, z); for (let i = 0; i < 8; i++) y = Math.min(y, Y(x + Math.cos(i * .785) * r * 1.2, z + Math.sin(i * .785) * r * 1.2)); y -= .5; const h = top - y; /* o pé desce até o ponto mais baixo do barranco */ const g = [cyl(r * .96, r * 1.18, h, c, 8, { jit: .12, col2: 0xb8b0a4 }).translate(0, h / 2, 0), cyl(r * .9, r * 1.02, .22, 0x86a85a, 8, { jit: .1 }).translate(0, h - .08, 0)]; put(g, x, z, x * 3, y); col(x, z, r * .98, top + .03, y); };
 const bench = () => [box(1.9, .12, .55, WD2).translate(0, .52, 0), box(1.9, .5, .1, WD2).rotateX(-.15).translate(0, .95, -.3), [-.75, .75].map(x => box(.14, .55, .5, WD).translate(x, .26, 0))];
 const sign = (c = 0xf6d67a) => [cyl(.07, .08, 1.5, WD, 6).translate(0, .7, 0), box(1.15, .55, .08, WD2).translate(0, 1.3, .06), box(.98, .38, .09, c).translate(0, 1.3, .066)];
 export const PIL = {};                                   // pedras altas com filhote em cima

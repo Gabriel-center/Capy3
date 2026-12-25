@@ -1,7 +1,8 @@
 // Água: uma malha por corpo d'água, tirada da grade. O shader lê a profundidade do terreno,
 // então a margem some em transparência e nunca pisca contra a areia.
 import * as T from '../../vendor/three.js';
-import { NX, NZ, X0, Z0, CELL, H, WL, WID, FX, FZ, GRID_GLSL, waterOff, LAKE, RIVERS, SPRINGS, PANT, LENC, SEA } from './terrain.js';
+import { NX, NZ, X0, Z0, CELL, H, WL, WID, FX, FZ, GRID_GLSL, waterOff, LAKE, RIVERS, SPRINGS, PANT, LENC, SEA, height } from './terrain.js';
+import { addCollider } from './flora.js';
 import { U, Q, NOISE_GLSL } from '../env.js';
 import { join, blob, box, quad } from '../geo.js';
 import { rng, clamp } from '../util.js';
@@ -16,11 +17,13 @@ void main(){ vec3 p=position; p.y+=uOff;
  vW=p; vFlow=flow; vR=uReflM*vec4(p,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const fs = `
 precision highp float; varying vec3 vW; varying vec2 vFlow; varying vec4 vR;
-uniform vec4 uNado; uniform vec3 uPlayer; uniform float uTime,uNight,uWet,uSunVis,uSea,uLife,uReflOn,uFar; uniform vec3 uCam,uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShal,uAmb; uniform sampler2D uRefl;
+uniform vec4 uNado; uniform vec3 uPlayer; uniform float uTime,uNight,uWet,uSunVis,uSea,uLife,uReflOn,uFar,uBoca,uLL; uniform vec3 uLD,uLS; uniform vec3 uCam,uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShal,uAmb; uniform sampler2D uRefl;
 ${NOISE_GLSL}${GRID_GLSL}
 void main(){
  float gd=texture2D(uHTex,gridUv(vW.xz)).r; float dep=vW.y-gd;
- float sp=length(vFlow); vec2 f=vFlow*(sp>.1?1.7:0.);
+ float bo=uBoca>.5?1.-smoothstep(33.,54.,length(vW.xz)):0.; // na foz o rio já é lago: mesma cor, mesmo reflexo, sem costura
+ vec3 cD=mix(uDeep,uLD,bo), cS=mix(uShal,uLS,bo); float vd=mix(uLife,uLL,bo);
+ float sp=length(vFlow)*(1.-bo); vec2 f=vFlow*(sp>.1?1.7:0.);
  float t=uTime; vec2 p=vW.xz;
  vec2 a=p*.55-f*t*.55, b=p*1.25-f*t*1.1;
  float e=.12;
@@ -36,9 +39,9 @@ void main(){
  float fr=pow(1.-max(dot(N,V),0.),4.); fr=.06+.94*fr;
  vec3 R=reflect(-V,N); R.y=abs(R.y);
  vec3 sky=mix(uSkyHor,uSkyTop,pow(clamp(R.y,0.,1.),.55));
- if(uReflOn>.5){ vec2 uv=vR.xy/vR.w*.5+.5; uv+=N.xz*.09; vec4 rc=texture2D(uRefl,clamp(uv,.002,.998)); sky=mix(sky,rc.rgb,.86); }
+ if(uReflOn>.5){ vec2 uv=vR.xy/vR.w*.5+.5; uv+=N.xz*.09; vec4 rc=texture2D(uRefl,clamp(uv,.002,.998)); sky=mix(sky,rc.rgb,.86*(uBoca>.5?bo:1.)); }
  float d=clamp(dep/2.6,0.,1.);
- vec3 deep=mix(uDeep*vec3(.75,.7,.6),uDeep,uLife), shal=mix(uShal*vec3(.95,.86,.66),uShal,uLife);
+ vec3 deep=mix(cD*vec3(.75,.7,.6),cD,vd), shal=mix(cS*vec3(.95,.86,.66),cS,vd);
  float light=mix(.16,1.,uSunVis);
  vec3 col=mix(shal,deep,pow(d,.6))*(uAmb*.75+uSunCol*light*.55);
  // luz do fundo dançando no raso
@@ -49,7 +52,7 @@ void main(){
  float fn=vnoise(p*1.7+t*.2)*.6+vnoise(p*4.1-t*.3)*.4;
  float band=smoothstep(.30,.02,dep-.05*sin(t*1.1+fn*6.)); float ring=smoothstep(.05,.0,abs(dep-.42-.13*sin(t*.8+p.x*.2+p.y*.15))-.03);
  float inc=smoothstep(.12,.62,abs(texture2D(uHTex,gridUv(vW.xz+vec2(2.2,.0))).r-texture2D(uHTex,gridUv(vW.xz-vec2(2.2,.0))).r)+abs(texture2D(uHTex,gridUv(vW.xz+vec2(.0,2.2))).r-texture2D(uHTex,gridUv(vW.xz-vec2(.0,2.2))).r)+fn*.12-.06); ring*=inc; band*=mix(.0,1.,inc); float foam=max(band*step(.42,fn),ring*step(.56,fn)*.6);
- if(sp>.1){ vec2 dir=vFlow/sp; vec2 q=vec2(dot(p,dir)-t*2.6,dot(p,vec2(-dir.y,dir.x))); float st=vnoise(vec2(q.x*.5,q.y*3.1))*.55+vnoise(vec2(q.x*1.3+7.,q.y*5.3))*.45; foam=max(foam,smoothstep(.62,.84,st)*.3); }
+ if(sp>.1){ vec2 dir=vFlow/sp; vec2 q=vec2(dot(p,dir)-t*2.6,dot(p,vec2(-dir.y,dir.x))); float st=vnoise(vec2(q.x*.5,q.y*3.1))*.55+vnoise(vec2(q.x*1.3+7.,q.y*5.3))*.45; foam=max(foam,smoothstep(.62,.84,st)*.3*smoothstep(.1,.45,sp)); }
  if(uSea>.5){ float wv=fract(dep*.42+t*.11+vnoise(p*.05)*1.2); foam=max(foam,smoothstep(.9,.97,wv)*smoothstep(2.6,.3,dep)*step(.35,fn)); }
  // quem nada: espuma colada no corpo e um V que se abre atrás
  if(uNado.z>.02){ vec2 r=p-uPlayer.xz; if(dot(r,r)<60.){ float al=dot(r,uNado.xy), la=dot(r,vec2(-uNado.y,uNado.x)); float el=length(vec2((al-.12)/1.12,la/.56));
@@ -74,10 +77,11 @@ export function build(scene) {
   for (let j = 1; j < NZ - 2; j++) for (let i = 1; i < NX - 2; i++) { const k = j * NX + i, a = WID[k], b = WID[k + 1], c = WID[k + NX], d = WID[k + NX + 1]; if (!(a | b | c | d)) continue; qd[a]?.push(k); if (b !== a) qd[b]?.push(k); if (c !== a && c !== b) qd[c]?.push(k); if (d !== a && d !== b && d !== c) qd[d]?.push(k); }
   for (const id of ids) {
     const pos = [], fl = [], idx = [], map = new Map();
-    const V = (i, j) => { const k = j * NX + i; let v = map.get(k); if (v === undefined) { v = pos.length / 3; map.set(k, v); const same = WID[k] === id; let l = same ? WL[k] : -99; if (!same) { for (const o of [-1, 1, -NX, NX, -NX - 1, -NX + 1, NX - 1, NX + 1]) if (WID[k + o] === id && WL[k + o] > l) l = WL[k + o]; } pos.push(X0 + i * CELL, l + (id >= 12 && id < 16 ? -.02 : 0), Z0 + j * CELL); fl.push(FX[k], FZ[k]); } return v; };
+    const V = (i, j) => { const k = j * NX + i; let v = map.get(k); if (v === undefined) { v = pos.length / 3; map.set(k, v); const same = WID[k] === id; let l = same ? WL[k] : -99; if (!same) { for (const o of [-1, 1, -NX, NX, -NX - 1, -NX + 1, NX - 1, NX + 1]) if (WID[k + o] === id && WL[k + o] > l) l = WL[k + o]; } let y = l + (id >= 12 && id < 16 ? -.02 : 0); for (const o of [0, -1, 1, -NX, NX, -NX - 1, -NX + 1, NX - 1, NX + 1]) if (id < 16 && WID[k + o] && WID[k + o] < 12 && Math.abs(WL[k + o] - l) < .6) { y = WL[k + o]; break; } /* na divisa as duas malhas usam a mesma altura: sem fresta */ pos.push(X0 + i * CELL, y, Z0 + j * CELL); fl.push(FX[k], FZ[k]); } return v; };
     for (const k of qd[id]) {
       const i = k % NX, j = (k - i) / NX, q = [k, k + 1, k + NX, k + NX + 1]; let any = false, wet = false;
       for (const o of q) if (WID[o] === id) { any = true; if (H[o] < WL[o] + .7) wet = true; }
+      if (id >= 12 && id < 16 && q.some(o => WID[o] && WID[o] < 12 && H[o] < WL[o] + .7)) continue;   // cada quadrado tem um dono só: o lago fica com a foz
       if (!any || !wet) continue; if (id === SEA && j * CELL + Z0 > 498) continue;
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); idx.push(a, c, b, b, c, d);
     }
@@ -87,7 +91,8 @@ export function build(scene) {
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new T.Float32BufferAttribute(fl, 2)); g.setIndex(idx); g.computeBoundingSphere();
     const tint = TINT[id] || [0x1f7580, 0x8fd0b8];
-    const m = new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, uniforms: { ...U, uOff: { value: 0 }, uBoca: { value: id >= 12 && id < 15 ? 1 : 0 }, uLago, uSea: { value: id === SEA ? 1 : 0 }, uLife: { value: id >= 20 || id >= 8 && id < 12 ? .8 : 0 }, uDeep: { value: new T.Color(tint[0]) }, uShal: { value: new T.Color(tint[1]) }, uRefl: refl.tex, uReflOn: { value: 0 }, uReflM: refl.mat } });
+    const m = new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, uniforms: { ...U, uOff: { value: 0 }, uBoca: { value: id >= 12 && id < 15 ? 1 : 0 }, uLago, uSea: { value: id === SEA ? 1 : 0 }, uLife: { value: id >= 20 || id >= 8 && id < 12 ? .8 : 0 }, uDeep: { value: new T.Color(tint[0]) }, uShal: { value: new T.Color(tint[1]) }, uRefl: refl.tex, uReflOn: { value: 0 }, uReflM: refl.mat, uLD: { value: new T.Color() }, uLS: { value: new T.Color() }, uLL: { value: 0 } } });
+    if (id >= 12 && id < 15) { const l = mats[1].uniforms, u = m.uniforms; u.uLD = l.uDeep; u.uLS = l.uShal; u.uLL = l.uLife; u.uReflOn = l.uReflOn; }
     const ordem = id === SEA ? 1 : id >= 20 ? 2 : id >= 12 ? 3 : 4; let me;
     if (id < 20) { me = new T.Mesh(g, m); me.renderOrder = ordem; }
     else { // águas grandes em ladrilhos: só vai para a tela o pedaço que aparece
@@ -117,14 +122,14 @@ const fallMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, sid
 function buildFalls(scene) {
   const r = rng(5), pedras = [];
   for (const riv of RIVERS) for (let k = 1; k < riv.p.length; k++) {
-    const a = riv.p[k - 1], b = riv.p[k], rock = []; if (a[2] - b[2] < 8) continue;
+    const a = riv.p[k - 1], b = riv.p[k], rock = [], pedra = (rr, c, o, x, y, z) => { rock.push(blob(rr, c, o).translate(x, y, z)); if (y + rr * .8 > height(x, z) + .5) addCollider({ x, z, r: rr * .86, y: y - rr, top: y + rr * .82 }); }; if (a[2] - b[2] < 8) continue;
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, w = a[3] + .9, top = a[2] + .12, bot = b[2] - .3, S = 14, pos = [], uv = [], idx = [];
     for (let i = 0; i <= S; i++) { const t = i / S, out = L * (.12 + .85 * Math.pow(t, .62)) + .5, y = top + (bot - top) * Math.pow(t, 1.25), ww = w * (1 + t * .22); for (const s of [-1, 1]) { pos.push(a[0] + ux * out - uz * s * ww, y, a[1] + uz * out + ux * s * ww); uv.push(s * .5 + .5, 1 - t); } if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere();
     const m = fallMat.clone(); Object.assign(m.uniforms, U); m.uniforms.uOn = { value: 1 };
     const me = new T.Mesh(g, m); me.renderOrder = 6; scene.add(me); const f = { me, m, key: riv.key, x: b[0], y: b[2], z: b[1], top: a[2] }; falls.push(f); FALLS.push(f);
-    for (let i = 0; i < 26; i++) { const s = i & 1 ? 1 : -1, t = r(), rr = 1.3 + r() * 2.1, off = w + 1 + r() * 2.6; rock.push(blob(rr, 0x857c74, { seed: i, rough: .26, col2: 0x6f8a4c }).translate(a[0] + ux * L * (t * 1.2) - uz * s * off, bot + (top - bot) * (1 - t) - .5 + r(), a[1] + uz * L * (t * 1.2) + ux * s * off)); }
-    for (let i = 0; i < 7; i++) rock.push(blob(.7 + r() * .7, 0x7d7670, { seed: 40 + i, rough: .25 }).translate(b[0] + ux * r() * 3 + (r() - .5) * w * 2.4, b[2] - .35, b[1] + uz * r() * 3 + (r() - .5) * w));
+    for (let i = 0; i < 26; i++) { const s = i & 1 ? 1 : -1, t = r(), rr = 1.3 + r() * 2.1, off = w + 1 + r() * 2.6; pedra(rr, 0x857c74, { seed: i, rough: .26, col2: 0x6f8a4c }, a[0] + ux * L * (t * 1.2) - uz * s * off, bot + (top - bot) * (1 - t) - .5 + r(), a[1] + uz * L * (t * 1.2) + ux * s * off); }
+    for (let i = 0; i < 7; i++) pedra(.7 + r() * .7, 0x7d7670, { seed: 40 + i, rough: .25 }, b[0] + ux * r() * 3 + (r() - .5) * w * 2.4, b[2] - .35, b[1] + uz * r() * 3 + (r() - .5) * w);
     pedras.push(join(rock));   // cada queda some junto com o morro em que está, senão as pedras boiam no céu
   }
   scene.userData.fallRocks = pedras;

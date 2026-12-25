@@ -84,3 +84,11 @@ Falta:
 - Farol: família sempre no quadro e a letra no céu. Letra só com contorno, sem mancha.
 - Seguidor colado na lente some em vez de tapar a mãe; nomes não se empilham; a barraca da Beira do Mundo saiu do mar; álbum com sombrinha enquanto a foto chega.
 - Ipê, Maresia e Siri conferidos: aparecem quando a história permite.
+
+### Oitava rodada do crítico
+- Foz dos rios no lago: cada quadrado de água tem um dono só, a divisa usa a mesma altura e o rio ganha a cor e o reflexo do lago ao chegar (`water.js`, `terrain.js`).
+- Árvore perto da lente ou na frente da mãe some inteira, nunca pela metade (`vI` em `flora.js`: `USE_INSTANCING` não existe no fragmento).
+- Pedras da Cachoeira do Perdão agora são sólidas; colunas das mesas do Cerrado descem até o ponto mais baixo do barranco.
+- Depois da festa sempre há um próximo passo na tela: o mural e, depois dele, o choro mais perto. Causos ainda não ouvidos dizem onde ouvir.
+- Mapa: abre onde você está; nome de região encosta na borda em vez de sair cortado e desvia dos botões.
+- Ave grande colada na lente some; no encontro sobre a água os filhotes do desfile vão para trás.

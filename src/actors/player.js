@@ -80,6 +80,7 @@ export function update(dt) {
   c.speed = pl.speed; c.vy = pl.vy; c.groundPitch = pl.ground && !pl.swim ? Math.atan(pl.slopeF) * .85 : 0;
   c.pose = pl.pose || (pl.swim ? pl.speed < .3 && pl.idle > 5 ? 'float' : 'swim' : pl.glide ? 'glide' : pl.air ? 'air' : pl.slide ? 'slide' : pl.idle > 26 ? 'lie' : pl.idle > 9 ? 'sit' : 'walk'); if (pl.pose && m > .2 && free) pl.pose = null;
   if (pl.shakeT > 0 && pl.ground && !pl.swim) { pl.shakeT -= dt; if (pl.shakeT <= 0) { c.play('shake'); sfx('sacode'); fx.burst('gota', p, 18, { col: [0xffffff, 0xbfeaf2], v: 3, vy: 2.6, g: 8, s: .16, d: .7, up: .9, R: .5 }); emit('sacode'); } }
+  { let ly = 0, lx = 0; if (pl.idle > 1.1 && !pl.pose && pl.lock <= 0 && !cam.shot && !pl.air) { const cyc = (pl.idle * .22 | 0) % 3; let a = null; if (cyc < 2 && pl.olha) a = Math.atan2(pl.olha.x - p.x, pl.olha.z - p.z); else if (cyc < 2 || cyc === 2 && !pl.olha) a = cam.yaw; if (a != null) { ly = clamp(wrapA(a - pl.yaw), -1.05, 1.05); lx = .1; } } c.lookY = damp(c.lookY, ly, 3.2, dt); c.lookX = damp(c.lookX, lx, 3, dt); }
   if (pl.idle > 4 && pl.idle < 25 && !c.act && Math.random() < dt * .14) c.play(['yawn', 'scratch', 'eat', 'nod'][(Math.random() * 4) | 0]);
   const ls = damp(pl.leaf.scale.x, pl.glide ? 1 : .001, 14, dt); pl.leaf.scale.setScalar(Math.max(.001, ls)); pl.leaf.visible = ls > .02; pl.leaf.rotation.set(Math.sin(U.uTime.value * 7) * .04 - .1, 0, -c.turn * .3); pl.lift = pl.glide ? .8 : 0;
   // ---- passos

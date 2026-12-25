@@ -10,7 +10,7 @@ const KEYS = [
   [0, 0x0b1636, 0x2a4070, 0xa9c4ff, 1.35, 0x8ea6e8, 0x5a6c96, 1.75], [4.6, 0x13224a, 0x3d4f80, 0xa9c4ff, 1.2, 0x8ea6e4, 0x5a6c96, 1.65],
   [5.7, 0x3a5a9a, 0xf0a58c, 0xffb27a, 1.2, 0x9aa0c8, 0x6a5a58, 1.1], [6.8, 0x5a9ad8, 0xffd9b0, 0xffd09a, 2.4, 0xb4c8e4, 0x8a7a5c, 1.25],
   [9.5, 0x3d8fe0, 0xcdeaf6, 0xfff0d2, 3.1, 0xbcd8f0, 0xa39a74, 1.3], [15, 0x3a8ade, 0xd4ecf2, 0xffeccb, 3.1, 0xbcd6ee, 0xa89a74, 1.3],
-  [17, 0x4c8fd4, 0xffe3b4, 0xffcf8c, 3.1, 0xccc8dc, 0xb0946e, 1.5], [18.1, 0x5a6cb8, 0xff9f68, 0xff9f60, 2.7, 0xd0b0cc, 0xb48c80, 1.75],
+  [17, 0x4c8fd4, 0xffe3b4, 0xffd296, 3, 0xbfc4e4, 0xa09480, 1.45], [18.1, 0x5a6cb8, 0xffae7c, 0xffb27a, 2.35, 0xaeb0e0, 0x948ea0, 1.7],
   [18.9, 0x35418a, 0xd97a88, 0xff9880, 1.2, 0xa89cd0, 0x8a7894, 1.6], [19.8, 0x141f4c, 0x3d4a80, 0xa9c4ff, 1.2, 0x8ea6e4, 0x5a6c96, 1.7], [24, 0x0b1636, 0x2a4070, 0xa9c4ff, 1.35, 0x8ea6e8, 0x5a6c96, 1.75],
 ].map(k => [k[0], C(k[1]), C(k[2]), C(k[3]), k[4], C(k[5]), C(k[6]), k[7]]);
 
@@ -88,7 +88,7 @@ export function update(dt, focus, snap = false) {
   U.uSkyTop.value.copy(cur.top).lerp(tmpc.copy(grey).multiplyScalar(lerp(.75, .12, clock.night)), g * .72);
   U.uSkyHor.value.copy(cur.hor).lerp(tmpc.copy(grey).multiplyScalar(lerp(.95, .2, clock.night)), g * .72).lerp(tmpc.copy(mood.col).multiply(cur.hor), mood.k);
   U.uSunCol.value.copy(cur.sun).multiplyScalar(cur.si / 3 * dim); U.uAmb.value.copy(cur.amb).multiplyScalar(cur.ai * .8 * (1 - g * .15));
-  sun.color.copy(cur.sun); sun.intensity = cur.si * dim * (1 - weather.rain * .35); hemi.color.copy(cur.amb).lerp(U.uSkyHor.value, .25); hemi.groundColor.copy(cur.gnd); hemi.intensity = cur.ai * 2.05 * (1 - g * .1);
+  sun.color.copy(cur.sun); sun.intensity = cur.si * dim * (1 - weather.rain * .62); hemi.color.copy(cur.amb).lerp(U.uSkyHor.value, .25); hemi.groundColor.copy(cur.gnd); hemi.intensity = cur.ai * 2.05 * (1 - g * .1) * (1 - weather.rain * .22);
   SU.uClouds.value = weather.cloud; SU.uGrey.value = g; SU.uRainbow.value = clamp(weather.rainbow) * (1 - clock.night);
   U.uCloud.value = weather.cloud * (1 - weather.rain); U.uWet.value = weather.rain; U.uWind.value = weather.wind;
   const far = [140, 190, 250][Q.level] * mood.fog * (1 - weather.mist * .45) * (1 - weather.rain * .18) * viewBoost.k; U.uFar.value = snap ? far : damp(U.uFar.value, far, 1.2, dt);

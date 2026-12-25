@@ -68,8 +68,8 @@ function rawH(x, z, w) {
     c += smooth(90, 20, dist2(x, z, 96, -290)) * 15; h += w[4] * c;
   }
   if (w[5]) {
-    const u = x * .034 + z * .021 + big * 1.4, v = u - Math.floor(u), ridge = v < .72 ? v / .72 : (1 - v) / .28;
-    h += w[5] * (3 + ridge * ridge * (3 - 2 * ridge) * 9.5 + mid * 1.4);
+    const u = x * .034 + z * .021 + big * 1.4, v = u - Math.floor(u), r0 = v < .72 ? v / .72 : (1 - v) / .28, ridge = clamp((r0 - .3) / .7);
+    h += w[5] * (3.7 + ridge * ridge * (3 - 2 * ridge) * 9.5 + mid * 3.2);   // vales largos: lagoas de verdade entre as dunas
   }
   // bordas do mundo: serras a norte, leste e oeste
   const e = Math.max(smooth(-346, -396, x), smooth(346, 396, x), smooth(-330, -376, z));
@@ -123,7 +123,7 @@ export async function bake(progress) {
       weights(x, z, w); H[k] = carve(x, z, rawH(x, z, w), k);
       let b = 0; for (let q = 1; q < 6; q++) if (w[q] > w[b]) b = q; raw[k] = b;
       if (WID[k] === 0) {
-        if (w[3] > .3) { WID[k] = PANT; WL[k] = 1.25; } else if (w[5] > .45) { WID[k] = LENC; WL[k] = 4.5; }
+        if (w[3] > .3) { WID[k] = PANT; WL[k] = 1.6; } else if (w[5] > .45) { WID[k] = LENC; WL[k] = 4.5; }
       }
       if (z > 392) b = B.mar; BIO[k] = b;
     }
@@ -147,7 +147,7 @@ export async function bake(progress) {
     const steep = smooth(.62, .95, sl); mix(c, w[2] > .4 ? PAL.red : PAL.rock, steep * (1 - w[5])); g *= 1 - steep;
     mix(c, PAL.path, PATH[k] * .85 * (1 - w[5])); g *= 1 - PATH[k];
     const over = WL[k] > -50 ? h - WL[k] : 9;
-    if (over < 1.1) { const s = smooth(1.1, .35, over); mix(c, w[3] > .4 || w[1] > .4 ? PAL.mud : PAL.sand, s * .85); g *= 1 - s; }
+    if (over < 1.1) { const s = w[3] > .4 ? smooth(.32, .02, over) : smooth(1.1, .35, over); mix(c, w[3] > .4 || w[1] > .4 ? PAL.mud : PAL.sand, s * .85); g *= 1 - s; }
     if (z > shore(x) - 26) { const s = smooth(shore(x) - 26, shore(x) - 14, z); mix(c, PAL.sand, s); g *= 1 - s; }
     if (dist2(x, z, ISLE.x, ISLE.z) < 15) { mix(c, PAL.g0[0], .8); g = .8; }
     GRASS[k] = clamp(g, 0, 1.3);

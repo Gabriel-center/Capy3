@@ -1,6 +1,7 @@
 /* Literatura de cordel: papel de cor, tinta preta, corte de goiva. */
 @font-face{font-family:"Londrina Solid";font-weight:400;src:url(assets/fonts/londrina-solid-400.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Londrina Solid";font-weight:900;src:url(assets/fonts/londrina-solid-900.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Dancing Script";font-weight:700;src:url(assets/fonts/dancing-script-700.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Baloo 2";font-weight:600;src:url(assets/fonts/baloo-2-600.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Baloo 2";font-weight:800;src:url(assets/fonts/baloo-2-800.woff2) format("woff2");font-display:block}
 :root{--ink:#24160f;--pap:#fdf0d2;--rosa:#f6b3a6;--sol:#f7d06a;--mato:#b7d79b;--ceu:#a8d4dc;--lil:#d3b9e0;--red:#c8372d;--ts:1;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}

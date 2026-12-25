@@ -1,6 +1,6 @@
 // Plantas, pedras e afins: espécies modeladas à mão e desenhadas em lote, com vento, viço e transparência perto da câmera.
 import * as T from '../../vendor/three.js';
-import { U, Q, G, NOISE_GLSL, CLOUD_GLSL } from '../env.js';
+import { U, Q, G, NOISE_GLSL, CLOUD_GLSL, PALCO_GLSL } from '../env.js';
 import { rng, hash, clamp, smooth, noise, dist2, TAU } from '../util.js';
 import { join, rala, blob, limb, tube, leaf, box, cyl, cone, ball, sph, xf, quad, paint, tor } from '../geo.js';
 import { height, weights, water, slope, isPath, GRID_GLSL, X0, X1, Z0, Z1, LAKE, SPRINGS, LIGHTHOUSE, ISLE, waterId, PANT, LENC, SEA } from './terrain.js';
@@ -9,11 +9,12 @@ const mk = lush => {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: lush === 'folha' ? T.DoubleSide : T.FrontSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute float sway; attribute float alt; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar,uCena; uniform vec3 uCam; varying vec3 vW; varying float vL;\n' + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
-      vec3 transformed=position; vF=0.;
+    s.vertexShader = 'attribute float sway; attribute float alt; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar,uCena; uniform vec3 uCam; varying vec3 vW; varying float vL,vP;\n' + PALCO_GLSL + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
+      vec3 transformed=position; vF=0.; vP=0.;
       #ifdef USE_INSTANCING
        vec3 io=instanceMatrix[3].xyz; float dd=length(io.xz-uCam.xz); transformed*=1.-smoothstep(uFar*.9,uFar*1.02,dd); vL=texture2D(uLushTex,lushUv(io.xz)).r;
        { vec3 q=uFocus-uCam; float qq=max(dot(q.xz,q.xz),.01), tt=clamp(dot(io.xz-uCam.xz,q.xz)/qq,0.,.9); float ld=length(io.xz-uCam.xz-q.xz*tt), ly=uCam.y+q.y*tt, sc=length(instanceMatrix[1].xyz); ld-=uCena*2.3; ly-=uCena*1.1; vF=(1.-smoothstep(alt*.2*sc+.5,alt*.32*sc+1.1,ld))*smoothstep(-.4,.5,io.y+alt*sc-ly)*step(length(io.xz-uCam.xz),sqrt(qq)-.4); }
+       if(uPalK.x>.01){ float sc=length(instanceMatrix[1].xyz); vP=palco(io.xz,uCam.xz,.5+min(alt*sc*.3,2.6),.3,.06); }
       #else
        vec3 io=modelMatrix[3].xyz; vL=1.;
       #endif
@@ -25,7 +26,7 @@ const mk = lush => {
       wq=instanceMatrix*wq;
       #endif
       vW=(modelMatrix*wq).xyz; vCl=nuvem(vW.xz)*folha(vW.xz+vW.y*.3);`);
-    s.fragmentShader = 'varying vec3 vW; varying float vL,vF,vCl; uniform vec3 uCam,uFocus; uniform float uCena; uniform sampler2D uHTex;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = 'varying vec3 vW; varying float vL,vF,vCl,vP; uniform vec3 uCam,uFocus; uniform float uCena; uniform sampler2D uHTex;\n' + PALCO_GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=uFocus-uCam; float tt=clamp(dot(vW-uCam,q)/dot(q,q),0.,1.); float ld=length(vW-uCam-q*tt); float near=1.-smoothstep(.9,2.1,ld+tt*tt*1.4);
       #ifdef USE_INSTANCING
       near=vF*mix(.74,1.,uCena);
@@ -33,6 +34,11 @@ const mk = lush => {
       near=smoothstep(.12,.55,near);
       #endif
       near=max(near,1.-smoothstep(1.2,3.2,length(vW-uCam))); near=mix(near,smoothstep(.1,.35,near),uCena); near*=step(tt,mix(.93,.68,uCena));
+      #ifdef USE_INSTANCING
+      near=max(near,vP);
+      #else
+      if(uPalK.x>.01) near=max(near,palco(vW.xz,uCam.xz,vW.y<uPalK.y+1.6?2.:.6,.45,.5));
+      #endif
       if(near>.02){ vec2 bp=mod(gl_FragCoord.xy,4.); float bay=fract(dot(floor(bp),vec2(.5,.25))+floor(bp.y*.5)*.125+floor(bp.x*.5)*.0625); if(bay<near*1.15) discard; }
       ${lush ? 'float gg=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(gg)*vec3(1.04,.98,.86),diffuseColor.rgb,.5),diffuseColor.rgb*1.05,vL);' : ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight*=vCl;\n#include <opaque_fragment>');

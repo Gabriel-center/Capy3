@@ -68,3 +68,11 @@ Falta:
 - Celular de verdade (velocidade, som, vibração): só o jogador pode dizer.
 - Qualidade média passa de 300 mil triângulos na Mata (até 400 mil) e na Serra; o jogo baixa sozinho para a leve se o aparelho não der conta.
 - Mato alto às vezes cobre os pés de quem conversa.
+
+### Sexta rodada do crítico: closes que falhavam
+- **Palco** (`uPalco`, `PALCO_GLSL` em `env.js`): em conversa e encontro, plantas, bancos e capim que ficam entre a lente e os rostos somem por inteiro e o capim ao redor abaixa. Toda cena com rostos passa `palco: [a, b]` no `shot`.
+- Encontro: na vitória-régia a mãe para a 2,5 m; do tronco o filhote sai engatinhando pela boca; o desfile vira plateia ao fundo; no celular deitado o cartão fica ao lado dos rostos.
+- Causo na fogueira: quem conta senta junto do fogo com a mãe e os filhotes; perto do fogo o botão é sempre o do causo.
+- Nascente: começa coladinho no coro e se afasta; letra sobre uma sombra macia. Casamento em pé: o casal aparece de cima da roda.
+- Chegada em casa: o filhote boia olhando para nós 2,4 s antes de sair nadando.
+- HUD: o cesto mostra só a fruta que mudou; aviso e nome de lugar não se empilham; no celular deitado o aviso não cobre o objetivo e o mapa ocupa a tela toda.

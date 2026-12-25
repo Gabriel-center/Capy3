@@ -1,7 +1,7 @@
 // Capim e flores: um tapete de instâncias que anda com a câmera. Altura, cor e viço vêm das texturas da grade,
 // tudo na placa de vídeo: uma chamada de desenho para o campo inteiro.
 import * as T from '../../vendor/three.js';
-import { U, Q, NOISE_GLSL, CLOUD_GLSL } from '../env.js';
+import { U, Q, NOISE_GLSL, CLOUD_GLSL, PALCO_GLSL } from '../env.js';
 import { GRID_GLSL } from './terrain.js';
 import { rng } from '../util.js';
 import { join, ball, cyl, cone, xf, paint } from '../geo.js';
@@ -15,7 +15,7 @@ const HEAD = `attribute vec3 aOff; uniform vec3 uCam,uPlayer; uniform vec2 uFren
 const PLACE = `
  vec2 mei=uCam.xz+uFrente*uSize*.27; vec2 wp=mod(aOff.xy-mei+uSize*.5,uSize)-uSize*.5+mei; // o tapete mora na frente da câmera, não em volta dela
  vec2 hu=gridUv(wp); vec4 gc=texture2D(uColTex,hu); float lu=texture2D(uLushTex,lushUv(wp)).r;
- float gy=texture2D(uHTex,hu).r; float r=aOff.z; float lc=length(wp-uCam.xz), ed=(1.-smoothstep(uSize*.37,uSize*.49,length(wp-mei)))*(uCam.y-gy<3.2?smoothstep(1.2,5.5,lc)*.75+.25:1.);`;
+ float gy=texture2D(uHTex,hu).r; float r=aOff.z; float lc=length(wp-uCam.xz), ed=(1.-smoothstep(uSize*.37,uSize*.49,length(wp-mei)))*(uCam.y-gy<3.2?smoothstep(1.2,5.5,lc)*.75+.25:1.)*(1.-.74*palco(wp,uCam.xz,1.5,-1.3,1.4));`;
 const WINDG = `
  float ph=wp.x*.13+wp.y*.09-uTime*1.7; float gust=vnoise(wp*.045-uTime*vec2(.42,.22)); float w=(sin(ph+r*3.)*.35+gust*1.5)*uWind;
  vec2 dp=wp-uPlayer.xz; float pd=length(dp); float push=smoothstep(1.5,.25,pd)*step(abs(uPlayer.y-gy),1.6);`;
@@ -23,7 +23,7 @@ function mat(kind) {
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: kind === 'flor' });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, FU); s.uniforms.uSize = m.userData.size;
-    s.vertexShader = HEAD + (kind === 'flor' ? 'uniform vec3 uF1,uF2,uF3; uniform vec2 uFh;' : '') + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>', PLACE + WINDG + (kind === 'capim' ? `
+    s.vertexShader = HEAD + (kind === 'flor' ? 'uniform vec3 uF1,uF2,uF3; uniform vec2 uFh;' : '') + PALCO_GLSL + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>', PLACE + WINDG + (kind === 'capim' ? `
       float den=gc.a*1.3; float cl=vnoise(wp*.21); float hh=step(r*.9,den+cl*.25-.12)*ed*(.36+cl*.6+r*.22)*mix(.72,1.12,lu)*clamp(den,.0,1.25);
       vec3 tp=position; float a=r*43.; tp.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*tp.xz; float T=position.y; tp.y*=hh; tp.xz*=(.5+hh*.75);
       tp.xz+=(vec2(.55,.32)*w*T*T*hh*.62)+normalize(dp+.001)*push*T*.75; tp.y*=1.-push*.55; tp.y-=step(hh,.03)*4.;

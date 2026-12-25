@@ -39,6 +39,7 @@ export function update(dt, pl) {
   }
   if (cam.shake > 0 && !Q.reduced) { cam.shake = Math.max(0, cam.shake - dt * 1.8); const s = cam.shake * cam.shake * .22; C.position.x += (Math.random() - .5) * s; C.position.y += (Math.random() - .5) * s; }
   if (Math.abs(C.fov - fov) > .02) { C.fov = damp(C.fov, fov, 6, dt || 1); C.updateProjectionMatrix(); }
+  { const q = cam.shot?.palco, k = U.uPalK.value; if (q) { U.uPalco.value.set(q[0].x, q[0].z, q[1].x, q[1].z); k.y = Math.min(q[0].y, q[1].y); } k.x = damp(k.x, q ? 1 : 0, q ? 7 : 12, dt || 1); }
   C.updateMatrixWorld(); U.uCena.value = damp(U.uCena.value, cam.shot ? 1 : 0, 6, dt || 1); U.uCam.value.copy(C.position); U.uFocus.value.copy(cam.shot ? cam.shot.cur || cam.tgt : cam.tgt);
 }
 // plano de cinema: {from,to,look,look2,t,fov,ease}; posições podem ser funções. Termina e devolve o controle com um corte macio.

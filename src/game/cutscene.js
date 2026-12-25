@@ -1,0 +1,72 @@
+// Cenas: o encontro, a chegada em casa, a nascente que acorda. Curtas, com carinho, e sempre dá para apressar.
+import * as T from '../../vendor/three.js';
+import { G, U, Q } from '../env.js';
+import { S } from '../save.js';
+import { cam, shot, endShots, snap, floorAt } from '../camera.js';
+import { pl, groundY } from '../actors/player.js';
+import * as parade from '../actors/parade.js';
+import * as bb from '../actors/babies.js';
+import * as resid from '../actors/residents.js';
+import { hop, steer, anim, rest } from '../actors/move.js';
+import * as ui from '../ui/ui.js';
+import * as fx from '../fx.js';
+import { sfx } from '../audio/sfx.js';
+import { sting } from '../audio/music.js';
+import { harmony } from '../audio/harmony.js';
+import { duck } from '../audio/synth.js';
+import { L } from '../i18n.js';
+import { TR } from '../data/traits.js';
+import { block } from './interact.js';
+import { setMenu, buzz, I, LABEL } from '../input.js';
+import { icon } from '../ui/icons.js';
+import { after, emit, rand, clamp, damp, dampA, TAU, on } from '../util.js';
+import { water, height } from '../world/terrain.js';
+import { clock } from '../world/sky.js';
+import { pond, wetSpot } from './ponds.js';
+export const cut = { n: 0, fast: 1 }; let q = Promise.resolve();
+export const busy = () => cut.n > 0;
+export function begin() { cut.n++; pl.lock = 1e9; block.v++; document.body.classList.add('cena'); }
+export function end() { cut.n = Math.max(0, cut.n - 1); block.v = Math.max(0, block.v - 1); if (!cut.n) { pl.lock = .12; cut.fast = 1; pl.auto = null; pl.pose = null; document.body.classList.remove('cena'); if (cam.shot) endShots(pl); snapBack(); } }
+function snapBack() { const c = G.camera.position; cam.yaw = Math.atan2(c.x - pl.pos.x, c.z - pl.pos.z); cam.tgt.set(pl.pos.x, pl.pos.y + 1.15, pl.pos.z); cam.d = Math.min(cam.dist, c.distanceTo(cam.tgt)); cam.pitch = .3; cam.up = clamp(Math.asin(clamp((c.y - cam.tgt.y) / Math.max(.1, c.distanceTo(cam.tgt)), -.1, .9)), .05, .9); cam.idle = 0; }
+export const wait = t => new Promise(r => after(t, r));
+// uma cena por vez, na ordem em que foram pedidas
+export function scene(f) { return q = q.then(async () => { begin(); try { await f(); } catch (e) { console.error(e); } end(); }); }
+export const v3 = (x, y, z) => new T.Vector3(x, y, z);
+// melhor lado para filmar: livre de morro e de tronco
+export function side(p, dist, h, base, look = p) { let b = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .5, x = p.x + Math.sin(a) * dist, z = p.z + Math.cos(a) * dist, y = Math.max(p.y + h, floorAt(x, z) + .5); let s = -Math.abs(i) * .12 - Math.max(0, y - p.y - h) * 1.5; for (let k = 1; k < 6; k++) { const t = k / 6, px = p.x + (x - p.x) * t, pz = p.z + (z - p.z) * t, py = p.y + .7 + (y - p.y - .7) * t; if (height(px, pz) > py - .2) s -= 2; for (const c of near(px, pz)) if (c.top > py && Math.hypot(px - c.x, pz - c.z) < c.r + .5) s -= 1.6; } if (s > bs) { bs = s; b = v3(x, y, z); } } return b; }
+import { near } from '../world/flora.js';
+// ---- cartão do encontro
+let card = null; export function meetCard(b) { return new Promise(r => { const tr = TR[b.tr]; card?.remove(); const nm = bb.nameOf(b.id); card = ui.$(`<div id="encontro" class="pap ${{ 0: 'sol', 1: 'mato', 2: 'rosa', 3: 'ceu', 4: 'lil', 5: 'sol', 6: 'ceu' }[b.r] || 'sol'}"><h2>${nm}</h2>${b.oi ? `<p>“${L(b.oi)}”</p>` : ''}<em>${L(tr.n)}</em></div>`, document.getElementById('ui')); let done = false; const go = () => { if (done) return; done = true; setMenu(null); card?.remove(); card = null; r(); }; const t0 = G.t * 1000; setMenu(n => { if ((n === 'ok' || n === 'back') && G.t * 1000 - t0 > 700) go(); }); card.onclick = () => G.t * 1000 - t0 > 500 && go(); const c2 = document.getElementById('c'), h = () => { c2.removeEventListener('pointerdown', h); if (G.t * 1000 - t0 > 700) go(); }; c2.addEventListener('pointerdown', h); after(b.oi ? 6.5 : 3.2, go); }); }
+// ---- o encontro: olhar, focinho com focinho, e mais um na fila
+export function meetScene(w, how, done) {
+  const m = w.m, b = w.b; duck(.5, 2);
+  scene(async () => {
+    const c = w.capy; c.root.visible = true; const dx = pl.pos.x - m.x, dz = pl.pos.z - m.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; pl.vx = pl.vz = 0; const hold = !pl.swim && !w.float && Math.abs(pl.pos.y - m.y) < 1.2;
+    if (w.prop && w.k === 'moita') { fx.burst('folha', { x: w.x, y: m.y + .8, z: w.z }, 16, { col: [0x7cbf50, 0x5fa64a, 0xa8d860], v: 3, vy: 3, g: 6, spin: 2, s: .34 }); sfx('moita', { at: m }); G.scene.remove(w.prop); w.prop = null; }
+    m.wild = null; const s0 = { x: m.x, y: m.y, z: m.z }; const tx = hold ? pl.pos.x - ux * 2.02 : m.x, tz = hold ? pl.pos.z - uz * 2.02 : m.z; let t = 0; m.pose = null; const mid = v3((pl.pos.x + tx) / 2, Math.max(pl.pos.y, m.y), (pl.pos.z + tz) / 2);
+    const step = dt => { t += dt; const ya = Math.atan2(pl.pos.x - m.x, pl.pos.z - m.z); m.yaw = dampA(m.yaw, ya, 7, dt); pl.yaw = dampA(pl.yaw, ya + Math.PI, 7, dt); const k = clamp((t - .25) / .5); if (hold && k > 0) { m.x = s0.x + (tx - s0.x) * k; m.z = s0.z + (tz - s0.z) * k; const g = groundY(m.x, m.z, Math.max(m.y, s0.y) + .7); m.y = s0.y + (g - s0.y) * k + Math.sin(k * Math.PI) * 1.05; if (k >= 1) m.y = g; c.pose = k < 1 ? 'air' : 'sit'; } else if (!hold) c.pose = 'sit'; m.sp = 0; c.speed = 0; }; ticks.add(step);
+    const p = side(mid, G.camera.aspect < 1 ? 5.6 : 4.8, 1.2, Math.atan2(ux, uz) + (Math.random() < .5 ? 1.35 : -1.35)); const look = mid.clone(); look.y += .72; shot({ from: p, to: p.clone().lerp(look, .12), look, t: 9, fov: 40, blend: .8, hold: true });
+    c.feel('susto', .7); sfx('filhote', { b, at: m, k: how === 'acorda' ? 'sono' : 'oi' }); after(.75, () => { c.bump(.76); fx.dust(m, 4); }); await wait(.95); c.feel('feliz', 7); pl.capy.feel('feliz', 5); pl.capy.nuz = 1; c.nuz = 1; pl.capy.play('nuzzle', 1.4); c.play('nuzzle', 1.4); sfx('chamego', {}); await wait(.35); sting('achou'); fx.hearts({ x: mid.x, y: mid.y + 1, z: mid.z }, 11, { v: 1.3 }); buzz(40); if (how === 'come') { fx.burst('gota', { x: m.x, y: m.y + .6, z: m.z }, 8, { col: 0xffb84a, v: 1.4, vy: 1.6, g: 6, s: .18 }); c.play('eat'); }
+    await wait(.55); sfx('filhote', { b, at: m, k: 'feliz' }); await meetCard(b); ticks.delete(step); c.speed = 0; done(); sfx('coracao');
+  });
+}
+bb.setMeet(meetScene);
+export const ticks = new Set(); export const tick = dt => { for (const f of [...ticks]) f(dt); };
+// ---- chegar em casa: um mergulho por filhote, uma nota por mergulho
+export let arriving = false;
+export function homecoming(pid) {
+  if (arriving) return; const news = parade.line.filter(m => !S.fam[m.b.id]); if (!news.length) return; arriving = true; const p = pond(pid);
+  return scene(async () => {
+    const a = Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z); pl.vx = pl.vz = 0; duck(.6, 3); const wl = water(p.x, p.z); let sr = p.r; for (let r = 0; r < p.r + 6; r += .7) { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (water(x, z) - height(x, z) < .15) { sr = r; break; } } const inR = Math.max(1.2, sr - 4.5);
+    const dir = a + .75, far = G.camera.aspect < 1 ? 15 : 12.5, ex = p.x + Math.sin(a) * sr, ez = p.z + Math.cos(a) * sr, look = v3(p.x + Math.sin(a) * (inR + 1), wl + .7, p.z + Math.cos(a) * (inR + 1)); const from = side(look, far, 3.4, a + 1.5), to = from.clone().lerp(look, .22); if (pl.swim) { } else { const sx = ex + Math.sin(a) * 1.6, sz = ez + Math.cos(a) * 1.6; if (Math.hypot(pl.pos.x - sx, pl.pos.z - sz) < 26) pl.auto = { x: sx, z: sz, m: .62 }; }
+    shot({ from, to, look, t: 3 + news.length * 1.1, fov: 46, blend: 1.1, hold: true }); await wait(.7); const all = []; let i = 0; for (const m of news) { all.push(dive(m, p, a + (i - (news.length - 1) / 2) * .2, inR, i, wl)); await wait(Math.max(.55, 1.15 - i * .06) / cut.fast); i++; } await Promise.all(all); S.line = S.line.filter(id => !S.fam[id]); sting(news.length > 2 ? 'casa' : 'casa'); pl.capy.feel('feliz', 3); pl.capy.sing = .8; await wait(.9); arriving = false; emit('casa', { pid, news: news.map(m => m.b.id) });
+  });
+}
+function dive(m, p, a, r, i, wl) { return new Promise(res => {
+  parade.leave(m); const id = m.b.id, tx = p.x + Math.sin(a) * r, tz = p.z + Math.cos(a) * r; m.pose = null; m.capy.act = null; let f = 0, t = 0; const x0 = {}; m.noP = true;
+  const step = dt => { dt *= cut.fast; t += dt; m.t += dt; if (f === 0) { const d = steer(m, tx, tz, 7.6, dt); m.sw && (f = 2); anim(m, dt); if (d < 4.4 || t > 3.2) { f = 1; Object.assign(x0, { x: m.x, y: m.y, z: m.z, q: 0 }); m.capy.bump(1.3); sfx('pulo', { p: 1.35, v: .6, at: m }); } } else if (f === 1) { x0.q = Math.min(1, x0.q + dt * 1.55); const k = x0.q; m.x = x0.x + (tx - x0.x) * k; m.z = x0.z + (tz - x0.z) * k; m.y = x0.y + (wl - x0.y) * k + Math.sin(k * Math.PI) * 2.3; m.capy.pose = 'air'; m.capy.vy = Math.cos(k * Math.PI) * 6; m.yaw = Math.atan2(tx - x0.x, tz - x0.z); if (i % 3 === 1) m.yaw += k * TAU; if (k >= 1) f = 2; }
+    if (f === 2) { f = 3; m.y = wl; m.sw = true; fx.splash({ x: m.x, y: wl, z: m.z }, 26, 3.4); fx.ring({ x: m.x, y: wl, z: m.z }, 4); sfx('splash', { v: .85, p: 1 + i * .04, at: m }); sfx('nome', { i }); buzz(30); after(.12, () => sfx('filhote', { b: m.b, at: m, k: 'feliz' })); fx.hearts({ x: m.x, y: wl + .4, z: m.z }, 5); const b = m.b; S.fam[id] = { h: p.id, n: S.fam[id]?.n || b.n, d: clock.day, t: Date.now(), ...(b.r != null ? {} : {}) }; if (b.trav && !S.trav.some(q => q.id === id)) S.trav.push({ id, n: b.n }); S.stat.resgates++; ui.fam(true); m.capy.pose = 'float'; m.capy.feel('feliz', 5); m.capy.bump(.7); t = 0; m.lab = 3.4; }
+    if (f === 3) { rest(m, dt); anim(m, dt, 'float'); m.capy.pose = 'float'; if (t > .5) { ticks.delete(step); m.noP = false; resid.add(id, m); m.st = 'nada'; m.at = rand(5, 9); const w = wetSpot(p); m.tgt = w; m.oi = 1; m.lab = 4; res(); return; } }
+    parade.sync(m, 0); m.capy.update(dt); }; ticks.add(step); }); }
+// conversa com câmera: enquadra quem fala e a mãe
+export async function chat(npc, f, o = {}) { return scene(async () => { const n = npc.p || npc, mid = v3((n.x + pl.pos.x) / 2, Math.min(n.y, pl.pos.y + 2) * .5 + pl.pos.y * .5, (n.z + pl.pos.z) / 2); pl.vx = pl.vz = 0; const a = Math.atan2(pl.pos.x - n.x, pl.pos.z - n.z); const face = dt => { pl.yaw = dampA(pl.yaw, Math.atan2(n.x - pl.pos.x, n.z - pl.pos.z), 6, dt); if (o.gap && !pl.swim) { const dx = pl.pos.x - n.x, dz = pl.pos.z - n.z, q = Math.hypot(dx, dz) || 1; if (q < o.gap) { const s = Math.min(o.gap - q, dt * 2.2); pl.pos.x += dx / q * s; pl.pos.z += dz / q * s; pl.pos.y = groundY(pl.pos.x, pl.pos.z, pl.pos.y + .4); } } }; ticks.add(face); const d = (o.d || 5) * (G.camera.aspect < 1 ? 1.3 : 1), fr = side(mid, d, o.h || 1.5, a + (Math.random() < .5 ? 1.05 : -1.05)), look = v3(mid.x, mid.y + (o.ly ?? .55), mid.z); shot({ from: fr, to: fr.clone().lerp(look, .08), look, t: 12, fov: 42, blend: .8, hold: true }); await wait(.35); try { await f(); } finally { ticks.delete(face); } }); }

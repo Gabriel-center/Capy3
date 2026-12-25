@@ -1,0 +1,18 @@
+// Ensinar jogando: uma frase curta, uma vez, quando ela serve.
+import { S } from '../save.js';
+import { L } from '../i18n.js';
+import { on } from '../util.js';
+import { toast, keyName } from '../ui/ui.js';
+import { I } from '../input.js';
+import { FRUITS } from '../data/fruits.js';
+import { icon } from '../ui/icons.js';
+const k = n => I.device === 'touch' ? '' : `<kbd style="font-size:1em">${keyName(n)}</kbd> `; const btn = (n, ic) => I.device === 'touch' ? icon(ic) : `<kbd style="font-size:1em">${keyName(n)}</kbd>`;
+const H = {
+  mover: () => [I.device === 'touch' ? ['Arraste do lado esquerdo para andar, do direito para olhar', 'Drag on the left to walk, on the right to look'] : I.device === 'pad' ? ['Alavanca esquerda anda, direita olha', 'Left stick walks, right stick looks'] : ['<kbd style="font-size:1em">WASD</kbd> anda, o mouse arrastado olha', '<kbd style="font-size:1em">WASD</kbd> walks, drag the mouse to look'], 'pe'],
+  cantar: () => [[`${btn('sing', 'canto')} canta. Quem estiver perdido responde`, `${btn('sing', 'canto')} sings. Whoever is lost will answer`], 'canto'],
+  pular: () => [[`${btn('jump', 'pulo')} pula. Segure para subir mais`, `${btn('jump', 'pulo')} hops. Hold it to go higher`], 'pulo'],
+  pega: () => [['Pega-pega! Corra atrás três vezes', 'Tag! Chase three times'], 'pe'], esconde: () => [['Esconde-esconde! Escute a risada', 'Hide and seek! Listen for the giggles'], 'espiar'], medo: () => [['Ih, assustou. Chegue andando devagarinho', 'Oops, too fast. Walk up nice and slow'], 'pe'], pato: () => [['Uma roda de patos. Patos adoram uma cantoria', 'A ring of ducks. Ducks love a singalong'], 'pato'], juca: () => [[`Cante pertinho do Juca`, `Sing right next to Juca`], 'canto'], vozes: () => [['Faltam vozes. Ache filhotes ou convide moradores: fale com eles e escolha “Vem passear!”', 'More voices needed. Find babies, or invite residents: talk to them and pick “Come for a walk!”'], 'capi', 7],
+  roupa: () => [['Para vestir: menu, Guarda-roupa. Serve em filhote também', 'To wear it: menu, Wardrobe. It fits the babies too'], 'roupa', 5], barrigada: () => [['Barrigada! Ladeira abaixo ela escorrega sozinha', 'Belly slide! She does it by herself going downhill'], 'calma'], neblina: () => [['A neblina ainda está fechada. A música das nascentes abre caminho', 'The mist is still closed. The song of the springs clears the way'], 'calma'], marforte: () => [['O mar está forte. Alguém maior teria que levar você', 'The sea is rough. Someone bigger would have to take you'], 'baleia'], nadar: () => [['Capivara nada melhor do que anda', 'Capybaras swim better than they walk'], 'agua'], passeio: () => [['Ele realiza o desejo quando chegar lá com você', 'Their wish comes true when you get there together'], 'mapa'],
+}; const last = {};
+export function hint(n, force) { if (typeof n === 'object' && n.fome) { const t = performance.now(); if (t - (last.fome || -1e9) < 9e3) return; last.fome = t; const f = FRUITS[n.fome]; toast({ t: L([`${f.n[0]}: procure o pé por perto e balance`, `${f.n[1]}: find the tree nearby and shake it`]), i: n.fome }); return; } const h = H[n]?.(); if (!h) return; const rep = ['vozes', 'neblina', 'marforte', 'medo', 'pato'].includes(n), t = performance.now(); if (!force && !rep && S.flags['d_' + n]) return; if (rep && t - (last[n] || -1e9) < 14e3) return; last[n] = t; S.flags['d_' + n] = 1; toast({ t: L(h[0]), i: h[1], d: h[2] || 5 }); }
+on('dica', hint); on('neblina', () => hint('neblina')); on('marforte', () => hint('marforte')); on('barrigada', () => { S.stat.barrigadas++; hint('barrigada'); }); on('agua', () => hint('nadar'));

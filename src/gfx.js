@@ -40,6 +40,7 @@ export function resize() {
 }
 const pass = (m, to) => { tri.material = m; G.renderer.setRenderTarget(to); G.renderer.render(quadS, quadC); };
 export function render() {
+  if (globalThis.semdesenho) return;
   const r = G.renderer, t0 = performance.now(); r.info.reset();
   water.renderReflection(r, G.scene, G.camera, [...grass.meshes()].filter(Boolean));
   if (!rt) { r.setRenderTarget(null); r.render(G.scene, G.camera); }

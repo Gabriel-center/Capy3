@@ -1,20 +1,102 @@
+// Santuário das Capivaras 3. Começo de tudo e a ordem de cada quadro.
 import * as T from '../vendor/three.js';
 import { G, U, Q } from './env.js';
-import * as gfx from './gfx.js'; import * as terrain from './world/terrain.js'; import * as water from './world/water.js'; import * as sky from './world/sky.js'; import * as grass from './world/grass.js'; import * as flora from './world/flora.js';
-const P = new URLSearchParams(location.search); const t0 = performance.now(); const L = (m) => console.log(m, (performance.now() - t0) | 0);
-gfx.init(document.getElementById('c')); gfx.setQuality(+(P.get('q') ?? 0), false); sky.build(G.scene); sky.shadowQuality();
-await terrain.bake(); L('bake'); terrain.clearLush(+(P.get('lush') ?? 1)); terrain.buildTextures(); const tu = terrain.buildMesh(G.scene); L('mesh'); water.build(G.scene); L('water'); flora.populate(); L('pop'); flora.build(G.scene); L('flora');
-G.scene.add(new T.Mesh(G.scene.userData.fallRocks, flora.matSolid)); grass.build(G.scene); water.setLevel(1, 0, 1); for (let i = 2; i < 23; i++) water.setLevel(i, 0, 1);
-console.log(Object.entries(flora.inst).map(([k, v]) => k + v.length).join(' '));
-window.shot = (x, z, y, yaw, pitch, h, wt) => { if (h != null) sky.clock.h = h; if (wt) sky.weather.lock = wt; else sky.weather.lock = 'sol'; U.uTime.value = 12; const c = G.camera, gy = Math.max(terrain.height(x, z), terrain.water(x, z)); c.position.set(x, gy + y, z); c.rotation.order = 'YXZ'; c.rotation.set(pitch, yaw, 0); c.updateMatrixWorld(); U.uCam.value.copy(c.position); U.uPlayer.value.set(1e4, 0, 0); U.uFocus.value.copy(c.position).add(new T.Vector3(0, 0, -.5)); const f = new T.Vector3(x, gy, z).add(new T.Vector3(-Math.sin(yaw) * 18, 0, -Math.cos(yaw) * 18)); sky.update(0, f, true); tu(x, z); flora.refresh(x, z, c, true); gfx.render(); return [gfx.perf.calls, gfx.perf.tris, gfx.perf.cpu | 0]; };
-shot(0, 60, 6, 0, -.1); 
-const { Capy, makeLook, randomLook } = await import('./actors/capy.js'); const { OUTFITS, wear } = await import('./data/outfits.js'); const { rng } = await import('./util.js');
-let L0 = [];
-window.lineup = (mode, cx = 60, cz = 30, zoom = 1, yaw = 0) => { for (const c of L0) G.scene.remove(c.root); L0 = []; const r = rng(4), gy = terrain.height(cx, cz); const add = (o, x, z, ry, pose, emo, w) => { const c = new Capy(o); c.root.position.set(cx + x, terrain.height(cx + x, cz + z), cz + z); c.root.rotation.y = ry; c.pose = pose; if (emo) c.feel(emo, 99); if (w) wear(c, w); G.scene.add(c.root); L0.push(c); return c; };
- if (mode === 'poses') { const ps = ['idle', 'walk', 'walk', 'sit', 'lie', 'sleep', 'slide', 'dance', 'cry', 'air', 'glide', 'bath']; ps.forEach((p, i) => { const c = add({ look: randomLook(r), baby: false }, (i % 6 - 2.5) * 2.6, (i / 6 | 0) * 4 - 2, .6, p); if (p === 'walk') c.speed = i === 1 ? 3 : 7.5; c.beat = .7; }); }
- if (mode === 'baby') { for (let i = 0; i < 14; i++) add({ look: randomLook(r), baby: true }, (i % 7 - 3) * 1.25, (i / 7 | 0) * 1.8 - 1, .4 + (i % 3) * .5, ['idle', 'sit', 'cry', 'idle', 'lie', 'dance', 'sleep'][i % 7], ['ok', 'feliz', '', 'susto', 'bravo', '', ''][i % 7]); }
- if (mode[0] === 'w') { const ids = Object.keys(OUTFITS).slice(+mode.slice(1) * 15, +mode.slice(1) * 15 + 15); ids.forEach((id, i) => { const o = OUTFITS[id]; add({ look: randomLook(r), baby: i % 3 === 2 }, (i % 5 - 2) * 2.5, (i / 5 | 0) * 2.7 - 2, .75, 'idle', 'ok', o.slot === 'head' ? { head: id } : { body: id }); }); }
- if (mode === 'face') { add({ look: makeLook('mel', 'barriga'), baby: false }, -1.1, 0, .5, 'idle'); add({ look: makeLook('caramelo', 'sardas meias'), baby: true }, .6, .7, -.1, 'idle'); add({ look: makeLook('ruiva', 'focinho'), baby: true }, 1.7, .5, -.5, 'sit', 'feliz'); }
- for (let k = 0; k < 60; k++) for (const c of L0) c.update(1 / 40);
- sky.clock.h = 9.5; sky.weather.lock = 'sol'; const c = G.camera, d = { poses: 15, baby: 9, face: 4.6 }[mode] || 13; c.position.set(cx + Math.sin(yaw) * d * zoom, gy + d * .3 * zoom, cz + Math.cos(yaw) * d * zoom); c.lookAt(cx, gy + .7, cz); c.updateMatrixWorld(); U.uCam.value.copy(c.position); U.uFocus.value.set(cx, gy + .7, cz); U.uPlayer.value.set(1e4, 0, 0); sky.update(0, new T.Vector3(cx, gy, cz), true); tu(cx, cz); flora.refresh(cx, cz, c, true); gfx.render(); return gfx.perf.calls; };
-window.ready = 1; L('ready');
+import * as gfx from './gfx.js';
+import * as input from './input.js';
+import { I, took } from './input.js';
+import * as terrain from './world/terrain.js';
+import * as water from './world/water.js';
+import * as sky from './world/sky.js';
+import { clock, weather } from './world/sky.js';
+import * as grass from './world/grass.js';
+import * as flora from './world/flora.js';
+import * as props from './world/props.js';
+import * as fx from './fx.js';
+import * as shadow from './actors/shadow.js';
+import * as player from './actors/player.js';
+import { pl } from './actors/player.js';
+import * as parade from './actors/parade.js';
+import * as bb from './actors/babies.js';
+import * as resid from './actors/residents.js';
+import * as npc from './actors/npcs.js';
+import * as critters from './actors/critters.js';
+import * as cam from './camera.js';
+import * as ui from './ui/ui.js';
+import * as cut from './game/cutscene.js';
+import * as collect from './game/collect.js';
+import * as projects from './game/projects.js';
+import * as story from './game/story.js';
+import * as wishes from './game/wishes.js';
+import * as daily from './game/daily.js';
+import * as play from './game/play.js';
+import { hint } from './game/hints.js';
+import * as interact from './game/interact.js';
+import { placeWhale } from './game/ending.js';
+import * as ded from './game/dedication.js';
+import * as menus from './ui/menus.js';
+import { wardrobe } from './ui/dress.js';
+import * as photo from './ui/photo.js';
+import { title, titleCam } from './ui/title.js';
+import { sfx, ambience, ambT } from './audio/sfx.js';
+import { wake, ready, ctx, now } from './audio/synth.js';
+import * as music from './audio/music.js';
+import { wear } from './data/outfits.js';
+import { S, opts, loadOpts, load, save, setS, fresh, beforeSave, oldFamily, has } from './save.js';
+import { L, setLang } from './i18n.js';
+import { clamp, damp, on, emit, tickJobs, after, dist2 } from './util.js';
+const P = new URLSearchParams(location.search), DEV = P.has('dev'); const bar = document.getElementById('bootB'), txt = document.getElementById('bootT'); let step = 0; const NB = 13;
+const paint = () => new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 60); }); const go = async (t) => { step++; bar.style.width = 8 + step / NB * 92 + '%'; if (t) txt.textContent = L(t); await paint(); };
+let terrainTick, dedic = null, acum = 0, last = 0, saveT = 30, regT = 0; const F = new T.Vector3();
+async function boot() {
+  loadOpts(); if (P.has('lang')) opts.lang = P.get('lang'); setLang(opts.lang); await go(['Enchendo o lago…', 'Filling the lake…']);
+  gfx.init(document.getElementById('c')); const lv = P.has('q') ? +P.get('q') : opts.q >= 0 ? opts.q : gfx.autoLevel(); gfx.setQuality(lv, false); input.init(document.getElementById('c')); sky.build(G.scene); sky.shadowQuality(); menus.applyOpts(); await go();
+  await terrain.bake(); await go(['Plantando mangueira…', 'Planting mango trees…']); props.plan(); flora.populate(); await go(); terrain.clearLush(.42); terrain.buildTextures(); terrainTick = terrain.buildMesh(G.scene); await go(['Penteando capivara…', 'Brushing capybaras…']); water.build(G.scene); flora.build(G.scene); await go(); const fr = new T.Mesh(G.scene.userData.fallRocks, flora.matSolid); G.scene.add(fr); props.build(); props.buildMist(); await go(['Acordando os sapos…', 'Waking the toads…']); grass.build(G.scene); fx.build(G.scene); shadow.build(); player.build(); await go(); ui.init(); critters.build(); collect.placeClothes(); await go();
+  if (P.has('seed')) { let s = +P.get('seed') || 1; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  await go(['Contando estrelas…', 'Counting stars…']); if (DEV) await import('./dev.js'); G.renderer.compile(G.scene, G.camera); await go();
+  // atrás do título mora a família salva
+  const cont = load(); enter(cont); player.place(6, 48, Math.PI); pl.capy.root.visible = true; frame(1 / 60, true); await go(); if (!P.has('noded')) { dedic = await ded.run(); G.mode = 'ded'; pl.capy.root.visible = false; } await go(); last = performance.now(); requestAnimationFrame(loop); const b = document.getElementById('boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 600); if (!dedic) toTitle(); emit('pronto'); window.ready = 1;
+  if (!DEV && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+}
+const wk = () => { wake(); }; for (const e of ['pointerdown', 'keydown', 'pointerup', 'touchend']) addEventListener(e, wk, { capture: true }); on('tecla', wk);
+let entered = false; function enter(cont) { // põe o mundo de pé a partir do que está salvo
+  clock.day = S.day || 1; clock.h = cont ? S.h : 6.6; if (cont) weather.lock = null; npc.build(); story.applyWorld(false); projects.restore(); play.restoreWorld(); if (S.wearing) wear(pl.capy, S.wearing); if (S.pos) player.place(S.pos[0], S.pos[1], S.pos[2]); else player.place(6.5, 44.5, 1.2); play.restoreLine(); placeWhale(); daily.check(); entered = true;
+}
+function toTitle() { G.mode = 'titulo'; pl.capy.root.visible = true; clock.run = false; clock.h = clock.h > 5.5 && clock.h < 8.5 ? clock.h : 6.7; weather.lock = 'sol'; music.setTrack('titulo'); if (P.has('play')) return start(P.get('play') !== 'new'); title(start); }
+async function start(cont) {
+  if (!cont && (has() || Object.keys(S.fam).length || S.stat.tempo)) { const o = P; setS(fresh()); sessionStorage.setItem('capy3.novo', '1'); location.href = location.pathname + '?noded&play=new' + (DEV ? '&dev' : '') + (P.has('q') ? '&q=' + P.get('q') : ''); return; }
+  music.setTrack(null); await ui.fade(true, 700); G.mode = 'jogo'; weather.lock = null; clock.run = true; clock.h = cont ? S.h : 6.6; if (S.pos) player.place(S.pos[0], S.pos[1], S.pos[2]); else player.place(6.5, 44.5, 1.2); play.gather(); cam.snap(pl.pos, pl.yaw + Math.PI + .25); resid.clear(); ui.fam(true); ui.show(true); ui.fruits({ t: 4 }); G.t = 0; if (P.has('play')) history.replaceState(null, '', location.pathname + (DEV ? '?dev' : '')); await new Promise(r => setTimeout(r, 200));
+  if (!cont && !S.flags.oi) { pl.capy.pose = 'sleep'; ui.fade(false, 1600); const old = oldFamily(); if (old?.babies.length) await new Promise(r => ui.confirm(L(['A família de antes', 'Your old family']), L([`Encontramos ${old.babies.length} capivara${old.babies.length > 1 ? 's' : ''} do jogo anterior: ${old.babies.slice(0, 5).map(b => b.name).join(', ')}${old.babies.length > 5 ? '…' : ''}. Quer que voltem para casa quando o lago encher? O jogo antigo fica como está.`, `We found ${old.babies.length} capybara${old.babies.length > 1 ? 's' : ''} from the previous game: ${old.babies.slice(0, 5).map(b => b.name).join(', ')}${old.babies.length > 5 ? '…' : ''}. Should they come home when the lake fills? The old game stays untouched.`]), L(['Quero todos!', 'Bring them all!']), L(['Agora não', 'Not now']), y => { S.old = y ? 1 : 0; r(); }, 'sol')); intro(); } else { ui.fade(false, 900); story.showStep(true); if (daily.mail()) after(2, () => ui.toast({ t: L(['Chegou carta', 'You’ve got mail']), sub: L(['Na caixa vermelha, perto da vó', 'In the red box, near Gran']), i: 'carta', cls: 'rosa' })); }
+}
+function intro() { cut.scene(async () => { const y = pl.pos.y; pl.pose = 'sleep'; cam.cam.shot = null; const a = pl.yaw; cam.shot({ from: cut.v3(pl.pos.x + 3.4, y + 1.1, pl.pos.z + 2.6), to: cut.v3(pl.pos.x + 4.6, y + 2, pl.pos.z + 4), look: cut.v3(pl.pos.x, y + .6, pl.pos.z), t: 7, fov: 42, hold: true }); await cut.wait(2.6); pl.pose = 'sit'; pl.capy.play('yawn'); await cut.wait(1.8); pl.pose = null; pl.capy.play('shake'); sfx('sacode'); await cut.wait(1.2); }).then(() => { hint('mover', 1); story.showStep(true); }); }
+beforeSave(s => { if (G.mode !== 'jogo') return; s.day = clock.day; s.h = clock.h; if (!cut.busy() && !pl.ride && pl.pos.z < 425) s.pos = [+pl.pos.x.toFixed(1), +pl.pos.z.toFixed(1), +pl.yaw.toFixed(2)]; });
+const keep = () => { if (G.mode === 'jogo') save(true); }; addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); ctx?.suspend?.(); } else { ctx?.resume?.(); last = performance.now(); } }); on('semespaco', () => ui.toast({ t: L(['O navegador não deixou salvar. Baixe o arquivo em Salvamento.', 'The browser wouldn’t save. Download the file under Save data.']), i: 'x', cls: 'rosa', d: 7 }));
+function buttons() {
+  if (took('pause')) return menus.pause(); if (took('map')) { ui.objShow(); return menus.mapa(); } if (took('album')) return menus.album(); if (took('photo')) return photo.photo(); const free = !cut.busy() && pl.lock <= 0; const b = free ? interact.update() : null; interact.best !== b && 0; ui.action(b); if (took('sing') && free) { play.sing(); } if (took('act') && free) { if (b) b.do === 'cantar' ? play.sing() : b.do(); else if (pl.speed < .5) story.showStep(true); }
+}
+on('retrato', photo.photo); on('obras', () => menus.obras()); on('vestir', () => wardrobe());
+let tagT = 0; const TAGS = []; function tags() { ui.tagBegin(); if (G.mode === 'jogo' && !photo.active() && !menusOpen()) { for (const m of resid.res) { if (m.lab > 0) m.lab -= G.dt; const d = dist2(m.x, m.z, pl.pos.x, pl.pos.z); if (d < 15 && !cut.busy() || m.lab > 0) ui.tag(m.x, m.y + (m.sw ? 1.05 : 1.35), m.z, bb.nameOf(m.id), m.lab > 0 ? 1 : clamp((15 - d) / 4), wishes.canGrant(m.id) ? ' <b>♥</b>' : ''); } if (!cut.busy()) for (const m of parade.line) if (m.t < 5) ui.tag(m.x, m.y + 1.35, m.z, bb.nameOf(m.b.id), clamp(5 - m.t)); for (const f of play.extraTags) f(); } ui.tagEnd(); }
+const menusOpen = () => !!ui.top() && !ui.top().o.bare;
+const RT = ['campina', 'mata', 'cerrado', 'pantanal', 'serra', 'lencois', 'farol'];
+function sound(dt) {
+  if ((regT -= dt) < 0) { regT = .5; const p = pl.pos, r = terrain.biome(p.x, p.z), dl = Math.hypot(p.x, p.z), fm = Object.keys(S.fam).length; const M = music.M; if (G.mode === 'jogo' && !cut.busy()) { const tr = dl < 62 && fm ? 'casa' : p.z > 425 || dist2(p.x, p.z, 96, 366) < 40 ? 'farol' : RT[r] || 'campina'; music.setTrack(S.springs.length === 0 && !fm && G.t < 30 ? 'campina' : tr); } M.parade = parade.line.length; M.fam = fm; M.night = U.uNight.value; M.tInt = G.mode !== 'jogo' ? 1 : clamp(.35 + pl.speed * .07 + parade.line.length * .1 + (dl < 60 ? fm * .04 : 0));
+    let aq = 0; for (let a = 0; a < 6.2; a += .785) for (const q of [5, 14]) if (terrain.water(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q) > terrain.height(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q)) aq += q === 5 ? .1 : .05; for (const f of water.FALLS || []) if (dist2(f.x, f.z, p.x, p.z) < 40) aq += .8 * (1 - dist2(f.x, f.z, p.x, p.z) / 40); ambT.agua = clamp(aq); ambT.mar = clamp((p.z - 290) / 70); ambT.vento = clamp(.2 + p.y * .02 + weather.wind * .4 + (pl.glide ? .6 : 0)); ambT.chuva = weather.rain; ambT.noite = U.uNight.value; ambT.bio = r; }
+  music.update(dt); ambience(dt);
+}
+let bod = []; const others = () => { bod.length = 0; for (const m of resid.res) if (!m.noP) bod.push(m); for (const w of bb.wild) if (!w.busy && !w.float && w.k !== 'moita' && w.k !== 'tronco') bod.push(w.m); for (const o of npc.list) if (!o.hide && !o.ride && !o.noP) bod.push(o); return bod; };
+export function sim(dt) {
+  G.dt = dt; G.t += dt; U.uTime.value += dt; S.stat.tempo += dt; tickJobs(dt); cut.tick(dt); const b = music.beat(); story.update(dt); player.update(dt); parade.update(dt, b); bb.update(dt); resid.update(dt, b); npc.update(dt, b); critters.update(dt); collect.update(dt); projects.update(dt); wishes.update(dt); play.update(dt);
+  parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (!pl.ride) pl.capy.root.position.copy(pl.pos);
+}
+function frame(dt, first) {
+  input.poll(dt); globalThis.__auto?.(); const paused = G.mode === 'jogo' && menusOpen(); G.paused = paused;
+  if (G.mode === 'ded') { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); if (dedic.tick(dt)) { dedic.end(); dedic = null; toTitle(); } F.copy(U.uFocus.value); }
+  else if (G.mode === 'titulo' || first) { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); const b = music.beat(); pl.lock = 9; pl.idle = 12; player.update(dt); parade.update(dt, b); resid.update(dt, b); npc.update(dt, b); critters.update(dt); projects.update(dt); parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (G.mode === 'titulo') titleCam(dt); F.set(U.uFocus.value.x, 7, U.uFocus.value.z); }
+  else if (!paused) { let left = dt; while (left > 1e-4) { const s = Math.min(left, 1 / 30); sim(s); left -= s; } buttons(); photo.tick(dt); cam.update(dt, pl); F.copy(cam.cam.shot ? cam.cam.shot.cur || pl.pos : pl.pos); if (story.mistAt.v) F.copy(story.mistAt.v); tags(); if ((saveT -= dt) < 0) { saveT = 30; if (!cut.busy()) save(true); } } else { ui.action(null); tags(); }
+  if (!paused || first) { sky.update(dt, F, first); terrainTick(G.camera.position.x, G.camera.position.z); flora.refresh(U.uFocus.value.x, U.uFocus.value.z, G.camera); props.update(dt, S.springs); const k = pl.pos; if (story.mistAt.v) { const s = k.clone(); k.copy(story.mistAt.v); props.updateMist(dt); k.copy(s); } else props.updateMist(dt); fx.update(dt); shadow.update(); } ui.update(dt); sound(dt);
+  if (!paused || G.dirty) { G.dirty = false; gfx.render(); }
+}
+on('tela', () => { G.dirty = true; }); addEventListener('resize', () => { G.dirty = true; });
+function loop(t) { requestAnimationFrame(loop); if (G.manual) return; const dt = Math.min(.1, (t - last) / 1000 || .016); last = t; try { frame(dt); } catch (e) { console.error(e); if (++errs > 60) throw e; } if (G.mode !== 'ded') gfx.adapt(dt); } let errs = 0;
+export const dev = { frame, start, toTitle, enter };
+if (DEV) window.game = { G, U, Q, S: () => S, pl, clock, weather, sim, frame, cam, parade, bb, resid, npc, story, projects, collect, play, wishes, daily, menus, ui, cut, critters, music, input, terrain, flora, props, gfx, emit, water, player, save, opts, wardrobe, photo, interact };
+boot().catch(e => { console.error(e); txt.textContent = L(['Algo travou ao abrir. Recarregue a página.', 'Something went wrong. Please reload.']); });

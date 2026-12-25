@@ -39,8 +39,8 @@ export function update(dt) {
   if (pl.swim && !wasSwim) { sfx('splash', { v: clamp(.4 + Math.abs(pl.vy) * .07 + pl.speed * .04) }); fx.splash(tmp.set(p.x, wl, p.z), 16, 2 + Math.abs(pl.vy) * .2); pl.vy *= .2; pl.slide = pl.glide = false; c.bump(.8); buzz(25); emit('agua'); }
   if (!pl.swim && wasSwim && pl.vy <= 1) { c.wet = 1; pl.shakeT = 1.1; }
   // ---- velocidade pretendida
-  const walk = m < .5 ? m * 6.2 : lerp(3.1, 7.4, (m - .5) * 2); let want = walk, acc = 13;
-  if (pl.swim) { want = m * 4.7; acc = 5; } else if (pl.glide) { want = m > .1 ? 10 : 6.5; acc = 2.2; } else if (!pl.ground) { want = Math.max(walk, m * 7.4); acc = 4.5; } else want *= clamp(1 - Math.max(0, S.x * mx + S.z * mz) * .5, .45, 1);
+  const walk = m < .5 ? m * 6.2 : lerp(3.1, pl.can.vento ? 8.7 : 7.4, (m - .5) * 2); let want = walk, acc = 13;
+  if (pl.swim) { want = m * (pl.can.nado ? 6.6 : 4.7); acc = 5; } else if (pl.glide) { want = m > .1 ? 10 : 6.5; acc = 2.2; } else if (!pl.ground) { want = Math.max(walk, m * 7.4); acc = 4.5; } else want *= clamp(1 - Math.max(0, S.x * mx + S.z * mz) * .5, .45, 1);
   if (!pl.swim && deep > .12) want *= .78;
   let tx = m > .01 ? mx / m * want : 0, tz = m > .01 ? mz / m * want : 0;
   if (pl.glide && m <= .1) { tx = fx0 * want; tz = fz0 * want; }

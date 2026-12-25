@@ -1,0 +1,96 @@
+/* Literatura de cordel: papel de cor, tinta preta, corte de goiva. */
+@font-face{font-family:"Londrina Solid";font-weight:400;src:url(assets/fonts/londrina-solid-400.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Londrina Solid";font-weight:900;src:url(assets/fonts/londrina-solid-900.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Baloo 2";font-weight:600;src:url(assets/fonts/baloo-2-600.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(assets/fonts/baloo-2-800.woff2) format("woff2");font-display:block}
+:root{--ink:#24160f;--pap:#fdf0d2;--rosa:#f6b3a6;--sol:#f7d06a;--mato:#b7d79b;--ceu:#a8d4dc;--lil:#d3b9e0;--red:#c8372d;--ts:1;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0c1430;color:var(--ink);font:600 calc(17px*var(--ts))/1.28 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit}
+h1,h2,h3,.lon{font-family:"Londrina Solid","Baloo 2",sans-serif;font-weight:900;letter-spacing:.01em;line-height:1}
+.ic{width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;flex:none;overflow:visible}
+[hidden]{display:none!important}
+.pap{--p:var(--pap);position:relative;background:var(--p);color:var(--ink);border:3px solid var(--ink);border-radius:9px 13px 8px 12px/12px 8px 13px 9px;box-shadow:0 4px 0 rgba(28,14,8,.42)}
+.pap::after{content:"";position:absolute;inset:3px;border:1.5px solid var(--ink);border-radius:6px 9px 5px 8px/8px 5px 9px 6px;pointer-events:none;opacity:.85}
+.rosa{--p:var(--rosa);--pap:var(--rosa)}.sol{--p:var(--sol);--pap:var(--sol)}.mato{--p:var(--mato);--pap:var(--mato)}.ceu{--p:var(--ceu);--pap:var(--ceu)}.lil{--p:var(--lil);--pap:var(--lil)}
+/* ---- HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;transition:opacity .4s}
+#hud.off{opacity:0}#hud.off *{pointer-events:none!important}
+#tl{position:absolute;left:calc(12px + var(--sal));top:calc(12px + var(--sat));display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:min(330px,62vw)}
+.fam{display:flex;align-items:center;gap:7px;padding:4px 13px 4px 9px;font:900 calc(24px*var(--ts))/1 "Londrina Solid"}
+.fam .ic{width:1.35em;height:1.35em}.fam.bate{animation:bate .5s}
+@keyframes bate{40%{transform:scale(1.16) rotate(-2deg)}}
+#obj{padding:7px 13px 8px;font-size:calc(15.5px*var(--ts));line-height:1.2;transition:opacity .5s,transform .5s;display:flex;gap:8px;align-items:center}
+#obj.dorme{opacity:0;transform:translateX(-14px)}
+#obj .ic{width:1.5em;height:1.5em}
+#fr{display:flex;flex-wrap:wrap;gap:3px 9px;padding:5px 11px;font-size:calc(15px*var(--ts));transition:opacity .5s;max-width:100%}
+#fr.dorme{opacity:0}#fr span{display:inline-flex;align-items:center;gap:3px}#fr .ic{width:1.45em;height:1.45em}#fr .novo{animation:bate .45s}
+#tr{position:absolute;right:calc(12px + var(--sar));top:calc(12px + var(--sat));display:flex;gap:9px}
+.rd{pointer-events:auto;width:50px;height:50px;display:grid;place-items:center;border-radius:50%!important}.rd::after{border-radius:50%!important}.rd .ic{width:27px;height:27px}.rd:active,.rd.down{transform:translateY(3px);box-shadow:0 1px 0 rgba(28,14,8,.42)}
+.rd i{position:absolute;right:-3px;top:-4px;width:17px;height:17px;border-radius:50%;background:var(--red);border:2.5px solid var(--ink)}
+.rd kbd{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%)}
+kbd{font:900 12.5px/1 "Londrina Solid";letter-spacing:.03em;background:var(--ink);color:#fff3da;padding:3px 6px 3px;border-radius:5px;white-space:nowrap;z-index:2}
+#bt{position:absolute;right:calc(16px + var(--sar));bottom:calc(18px + var(--sab));width:196px;height:176px}
+#bt>button{position:absolute}#bJump{right:0;bottom:2px;width:84px;height:84px}#bJump .ic{width:46px;height:46px}#bAct{right:92px;bottom:44px;width:76px;height:76px}#bAct .ic{width:43px;height:43px}#bSing{right:14px;bottom:100px;width:60px;height:60px}#bSing .ic{width:33px;height:33px}
+#bAct.vazio{opacity:0;pointer-events:none;transform:scale(.7)}#bAct{transition:opacity .15s,transform .15s}
+#lab{position:absolute;padding:4px 12px 5px;font:900 calc(19px*var(--ts))/1.05 "Londrina Solid";white-space:nowrap;transform:translate(-50%,-100%);left:0;top:0;will-change:transform;display:flex;gap:7px;align-items:center;transition:opacity .12s}
+#lab .ic{width:1.3em;height:1.3em}#lab kbd{font-size:calc(14px*var(--ts));padding:4px 7px}#lab.off{opacity:0}
+body[data-dev=touch] kbd,body[data-dev=touch] .kbo{display:none}body:not([data-dev=touch]) #bt{display:none}
+#pr{position:absolute;right:calc(14px + var(--sar));bottom:calc(14px + var(--sab));display:flex;gap:14px;align-items:center;font-size:calc(14.5px*var(--ts));color:#fff8e6;text-shadow:0 1px 3px #0009,0 0 2px #0008;transition:opacity .6s}
+#pr.dorme{opacity:0}#pr span{display:flex;gap:6px;align-items:center}body[data-dev=touch] #pr{display:none}
+#stick{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;z-index:4}#stick.on{opacity:1}#stick div{position:absolute;left:0;top:0;border-radius:50%}.base{width:124px;height:124px;margin:-62px;border:3px solid #fff8;background:#24160f2e}.knob{width:56px;height:56px;margin:-28px;background:#fff3dadd;border:3px solid var(--ink)}
+.eco{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;pointer-events:none}.eco svg{width:44px;height:44px;color:#fff6dc;filter:drop-shadow(0 1px 2px #0008)}
+.tag{position:absolute;left:0;top:0;font:900 calc(16px*var(--ts))/1 "Londrina Solid";padding:3px 8px 4px;background:var(--pap);border:2px solid var(--ink);border-radius:5px 7px 5px 6px;white-space:nowrap;will-change:transform;pointer-events:none;transition:opacity .25s}
+.tag b{color:var(--red);font-weight:900}
+.bal{position:absolute;left:0;top:0;width:54px;height:50px;display:grid;place-items:center;will-change:transform}.bal .ic{width:32px;height:32px}.bal::before{content:"";position:absolute;left:50%;bottom:-9px;border:8px solid transparent;border-bottom:0;border-top-color:var(--ink);margin-left:-8px}
+/* ---- fala */
+#fala{position:fixed;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);width:min(600px,calc(100vw - 28px));padding:15px 20px 14px;z-index:8;font-size:calc(18.5px*var(--ts));min-height:78px;cursor:pointer;animation:sobe .22s}
+#fala .quem{position:absolute;top:-15px;left:18px;font:900 calc(18px*var(--ts))/1 "Londrina Solid";background:var(--ink);color:#fff3da;padding:5px 11px 6px;border-radius:5px 7px 4px 8px;z-index:1}
+#fala .vai{position:absolute;right:13px;bottom:-13px;display:flex;align-items:center;gap:6px;background:var(--ink);color:#fff3da;border-radius:14px;padding:3px 10px 4px;font:900 15px/1 "Londrina Solid";z-index:1}#fala .vai .ic{width:15px;height:15px}#fala .vai kbd{padding:0;background:none;font-size:15px}
+#fala .n{opacity:0}#fala .ops{display:flex;flex-wrap:wrap;gap:8px;margin:11px 0 4px}
+.op{padding:7px 14px 8px;font:900 calc(18px*var(--ts))/1.05 "Londrina Solid";display:inline-flex;align-items:center;gap:8px;min-height:44px}.op .ic{width:1.35em;height:1.35em}
+@keyframes sobe{from{opacity:0;transform:translate(-50%,14px)}}
+/* ---- avisos */
+#av{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:min(400px,calc(100vw - 150px))}
+.av{padding:7px 15px 8px;font-size:calc(16px*var(--ts));line-height:1.2;display:flex;gap:9px;align-items:center;animation:cai .3s cubic-bezier(.3,1.5,.6,1);transition:opacity .35s,transform .35s}.av.vai{opacity:0;transform:translateY(-12px)}.av .ic{width:1.8em;height:1.8em}.av b{font:900 1.14em/1.05 "Londrina Solid"}.av small{display:block;font-size:.86em;opacity:.85;line-height:1.16}
+@keyframes cai{from{opacity:0;transform:translateY(-18px) rotate(-2deg)}}
+#lugar{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;color:#fff8e4;text-shadow:0 2px 0 #24160f,0 0 14px #0007;pointer-events:none;opacity:0;transition:opacity .9s;width:92vw}#lugar.on{opacity:1}
+#lugar h2{font-size:clamp(34px,7vw,62px)}#lugar p{font:400 clamp(17px,2.6vw,23px)/1.2 "Londrina Solid";margin-top:5px}#lugar svg{width:150px;height:14px;display:block;margin:7px auto 0;color:#fff8e4}
+#verso{position:fixed;left:50%;bottom:15%;transform:translateX(-50%);z-index:7;text-align:center;color:#fff9e8;font:400 clamp(22px,4.4vw,36px)/1.22 "Londrina Solid";text-shadow:0 2px 0 #24160f,0 0 18px #0009;width:92vw;pointer-events:none}#verso span{opacity:0;transition:opacity .5s;display:inline-block;white-space:pre}#verso span.on{opacity:1}
+#encontro{position:fixed;left:50%;bottom:calc(24px + var(--sab));transform:translateX(-50%) rotate(-1deg);z-index:7;padding:13px 22px 14px;width:min(470px,calc(100vw - 30px));text-align:center;animation:sobe .3s}#encontro h2{font-size:calc(38px*var(--ts))}#encontro p{margin-top:5px;font-size:calc(17.5px*var(--ts));line-height:1.25}#encontro em{font:900 calc(16px*var(--ts))/1 "Londrina Solid";background:var(--ink);color:#fff3da;padding:4px 9px;border-radius:5px;display:inline-block;margin-top:7px}
+#veu{position:fixed;inset:0;background:#0b1026;z-index:20;pointer-events:none;opacity:1;transition:opacity .7s}#veu.sai{opacity:0}
+#pula{position:fixed;right:calc(14px + var(--sar));top:calc(14px + var(--sat));z-index:22;color:#fffc;font:400 18px/1 "Londrina Solid";padding:10px 12px;opacity:.75}
+/* ---- telas */
+.tela{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:calc(12px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal));background:#1a100a6b;animation:some .18s}@keyframes some{from{opacity:0}}
+.fol{width:min(var(--w,560px),100%);max-height:100%;display:flex;flex-direction:column;min-height:0}
+.fol>header{display:flex;align-items:center;gap:12px;padding:13px 17px 8px 20px;flex:none;z-index:1}.fol>header h2{font-size:calc(32px*var(--ts));flex:1}.fol>header .ic{width:30px;height:30px}
+.fechar{width:46px;height:46px;display:grid;place-items:center;z-index:2}.fechar .ic{width:25px!important;height:25px!important}
+.corpo{padding:6px 18px 18px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;flex:1;min-height:0;z-index:1;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.li{display:flex;align-items:center;gap:13px;width:100%;padding:10px 13px;border-radius:8px;min-height:50px;font-size:calc(18px*var(--ts))}.li .ic{width:28px;height:28px}.li>span:first-of-type{flex:1}.li small{display:block;font-size:.82em;opacity:.78;line-height:1.2}
+.foco,.li:hover,.gr>button:hover{background:#24160f1f}body:not([data-dev=touch]) .foco{outline:3px solid var(--ink);outline-offset:1px;border-radius:8px}
+.op.foco,.rd.foco{background:var(--ink)!important;color:#fff3da;--pap:var(--ink)}.op.foco::after{border-color:#fff3da}
+.op.foco .ic{--pap:var(--ink)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:min(190px,38vw);height:34px;background:none;touch-action:none}input[type=range]::-webkit-slider-runnable-track{height:7px;background:var(--ink);border-radius:4px}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:25px;height:27px;margin-top:-10px;background:var(--sol);border:3px solid var(--ink);border-radius:6px 8px 6px 7px}input[type=range]::-moz-range-track{height:7px;background:var(--ink);border-radius:4px}input[type=range]::-moz-range-thumb{width:20px;height:22px;background:var(--sol);border:3px solid var(--ink);border-radius:6px}
+.val{font:900 calc(18px*var(--ts))/1 "Londrina Solid";background:var(--ink);color:#fff3da;border-radius:6px;padding:7px 12px;min-width:74px;text-align:center;flex:none}
+.tabs{display:flex;gap:5px;padding:0 16px;overflow-x:auto;flex:none;z-index:1;touch-action:pan-x;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:8px 11px 8px;border:2.5px solid var(--ink);border-bottom:0;border-radius:9px 11px 0 0;display:flex;align-items:center;gap:6px;font:900 calc(16px*var(--ts))/1 "Londrina Solid";white-space:nowrap;background:#0001;min-height:44px}.tabs .ic{width:23px;height:23px}.tabs .on{background:var(--ink);color:#fff3da;--pap:var(--ink)}
+.tabs+.corpo{border-top:3px solid var(--ink);padding-top:14px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--g,92px),1fr));gap:9px}.gr>*{position:relative;border-radius:9px;padding:6px 4px 7px;text-align:center;font:900 calc(15px*var(--ts))/1.05 "Londrina Solid";min-height:64px;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end}.gr .fig{width:72px;height:72px;display:block;object-fit:contain}.gr .ic.fig{padding:8px}.gr .nao{opacity:.34}.gr .sel{background:var(--ink);color:#fff3da}.gr small{font:600 calc(12.5px*var(--ts))/1.1 "Baloo 2";opacity:.85}
+.gr i.n{position:absolute;right:5px;top:3px;font:900 15px/1 "Londrina Solid";background:var(--ink);color:#fff3da;border-radius:9px;padding:3px 6px}
+.dica{font-size:calc(15px*var(--ts));opacity:.85;line-height:1.3;padding:3px 2px 10px}
+.fic{display:flex;gap:14px;align-items:center;margin-bottom:10px}.fic .fig{width:122px;height:122px;flex:none}.fic h3{font-size:calc(30px*var(--ts))}.fic p{margin-top:5px;font-size:calc(16px*var(--ts));line-height:1.28}
+.cor{display:inline-flex;gap:3px;color:var(--red);vertical-align:middle}.cor .ic{width:22px;height:22px}.cor .oco{opacity:.22;color:var(--ink)}
+.ops{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+input[type=text],textarea{font:900 calc(24px*var(--ts))/1.1 "Londrina Solid";color:var(--ink);background:#fff8e6;border:3px solid var(--ink);border-radius:7px 9px 6px 8px;padding:9px 13px;width:100%;user-select:text;-webkit-user-select:text;touch-action:auto}textarea{font:600 14px/1.3 "Baloo 2";height:110px;resize:none}
+#mapa{position:relative;width:100%;flex:1;min-height:0;overflow:hidden;touch-action:none}
+/* ---- abertura */
+#ded{position:fixed;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none}#ded p{font:400 clamp(27px,6.6vw,58px)/1.16 "Londrina Solid";color:#fff4cf;text-align:center;text-shadow:0 0 18px #ffd98a,0 0 44px #ffb84a88;opacity:0;transition:opacity 1.6s;max-width:88vw;transform:translateY(-15vh)}#ded p.on{opacity:1}
+#tit{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:calc(26px + var(--sat)) calc(30px + var(--sar)) calc(26px + var(--sab)) calc(34px + var(--sal));transition:opacity .6s;pointer-events:none}#tit>*{pointer-events:auto}
+#tit .logo{pointer-events:none;color:#fff6de;filter:drop-shadow(0 4px 0 #24160f) drop-shadow(0 0 22px #0006);transform:rotate(-2deg)}#tit .logo small{font:400 clamp(24px,4.2vw,42px)/1 "Londrina Solid";display:block;margin-left:.2em}#tit .logo b{font:900 clamp(54px,11vw,118px)/.82 "Londrina Solid";display:block}#tit .logo svg{width:min(340px,62vw);display:block;margin-top:12px}
+#tit nav{display:flex;flex-direction:column;gap:9px;align-items:flex-start}#tit nav .op{font-size:calc(23px*var(--ts));padding:9px 20px 10px 14px}#tit nav .op.g{font-size:calc(29px*var(--ts))}#tit nav .lin{display:flex;gap:9px;flex-wrap:wrap}
+#cred{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden;color:#fff8e4;text-align:center;text-shadow:0 2px 0 #24160f,0 0 14px #000a}#cred div{position:absolute;left:0;right:0;top:100%;font:400 clamp(18px,3vw,26px)/1.45 "Londrina Solid";padding:0 6vw}#cred h2{font-size:clamp(34px,7vw,66px);margin:1.1em 0 .25em}#cred h3{font-size:clamp(22px,4vw,34px);margin:1.6em 0 .2em}
+#quadro{position:fixed;inset:0;z-index:9;pointer-events:none}#quadro::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 calc(10px + var(--sat)) #fdf0d2,inset 0 0 0 calc(13px + var(--sat)) #24160f;opacity:.96}#quadro .bar{position:absolute;left:50%;bottom:calc(30px + var(--sab));transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:88vw}
+@media (max-width:560px){#av{top:calc(70px + var(--sat));width:min(330px,calc(100vw - 28px))}#tl{max-width:58vw}.fic .fig{width:96px;height:96px}#tit{padding-left:22px}}
+@media (max-height:430px){#fala{bottom:10px;min-height:60px;padding:12px 18px 10px}#tit{padding-top:14px;padding-bottom:12px}#tit nav{flex-direction:row;flex-wrap:wrap;align-items:flex-end}#tit .logo b{font-size:60px}#tit .logo svg{display:none}#bt{transform:scale(.88);transform-origin:100% 100%}#lugar{top:9%}#encontro{padding:9px 18px}}
+.reduz *{animation-duration:.01s!important;transition-duration:.05s!important}
+#boot{position:fixed;inset:0;z-index:30;background:#0b1026;color:#fff4cf;display:grid;place-items:center;font:400 22px/1.3 "Londrina Solid","Baloo 2",sans-serif;transition:opacity .5s;text-align:center}#boot svg{width:92px;height:92px;color:#f7d06a;display:block;margin:0 auto 12px}#boot .bar{width:190px;height:9px;border:2px solid #f7d06a;border-radius:6px;padding:1.5px;margin:10px auto}#boot .bar i{display:block;height:100%;width:6%;background:#f7d06a;border-radius:3px;transition:width .2s}

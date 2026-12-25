@@ -1,19 +1,17 @@
 // Câmera: segue com calma, nunca entra no morro nem na água, e sabe fazer cinema.
-import { PLACES } from './data/places.js';
 import * as T from '../vendor/three.js';
 import { G, U, Q } from './env.js';
 import { I, took } from './input.js';
 import { clamp, damp, dampA, lerp, easeInOut, wrapA } from './util.js';
 import { height, water } from './world/terrain.js';
-import { near } from './world/flora.js';
+import { muros } from './world/flora.js';
 export const cam = { yaw: Math.PI, pitch: .3, dist: 8.5, d: 8.5, idle: 9, shot: null, extra: 0, pos: new T.Vector3(), tgt: new T.Vector3(), shake: 0, fov: 0, freeze: false, fila: 0, fk: 0, gente: [], ge: 0 };   // fila: quantos vêm atrás; a câmera abre para caber todo mundo
 const v = new T.Vector3(), w = new T.Vector3(), L = new T.Vector3();
 export const floorAt = (x, z) => Math.max(height(x, z), water(x, z));
 export function snap(p, yaw) { cam.yaw = yaw; cam.tgt.copy(p); cam.tgt.y += 1.1; cam.pitch = .3; cam.d = cam.dist; place(1); }
-const MM = PLACES.mae_mata.p;
 function arm(tx, ty, tz, yaw, pitch, dist) { // encurta o braço até a linha de visão ficar livre
-  const cp = Math.cos(pitch), sx = Math.sin(yaw) * cp, sy = Math.sin(pitch), sz = Math.cos(yaw) * cp; let ok = dist;
-  for (let i = 1; i <= 14; i++) { const d = dist * i / 14, x = tx + sx * d, z = tz + sz * d, y = ty + sy * d, e = Math.min(.8, d * .16), f = Math.max(height(x, z), height(x + e, z), height(x - e, z), height(x, z + e), height(x, z - e), water(x, z)) + Math.min(.55, .12 + d * .1); if (y < f || y < 18 && Math.hypot(x - MM[0], z - MM[1]) < 3.3) {   /* o tronco da Mãe da Mata é parede */ ok = Math.max(1.6, d - dist / 14); break; } }
+  const cp = Math.cos(pitch), sx = Math.sin(yaw) * cp, sy = Math.sin(pitch), sz = Math.cos(yaw) * cp; let ok = dist; const MU = muros.filter(m => { const q = Math.hypot(tx - m.x, tz - m.z); return q < dist + m.r && q > m.r; }); /* casa e tronco grande são parede: a lente nunca fica do outro lado */
+  for (let i = 1; i <= 14; i++) { const d = dist * i / 14, x = tx + sx * d, z = tz + sz * d, y = ty + sy * d, e = Math.min(.8, d * .16), f = Math.max(height(x, z), height(x + e, z), height(x - e, z), height(x, z + e), height(x, z - e), water(x, z)) + Math.min(.55, .12 + d * .1); if (y < f || MU.length && MU.some(m => y > m.y0 && y < m.y1 && Math.hypot(x - m.x, z - m.z) < m.r)) { ok = Math.max(1.6, d - dist / 14); break; } }
   return ok;
 }
 function place(k) {
@@ -36,7 +34,7 @@ export function update(dt, pl) {
       let q = 0; if (cam.idle > .7 && pl.speed < 1.2) for (const c of cam.gente) { const o = c.m || c; if (c.hide || o.ride) continue; const dx = o.x - pl.pos.x, dz = o.z - pl.pos.z, m = Math.hypot(dx, dz), W = Math.atan2(c.m ? 1.75 : 1.15, m); if (m < 1 || m > (c.m ? 5 : cam.d * .95) || Math.abs(o.y - pl.pos.y) > 3) continue; const da = wrapA(cam.yaw - Math.atan2(dx, dz) + (c.m ? Math.PI : 0)); /* vizinho: na frente da lente; filhote perdido: escondido atrás da mãe */ if (Math.abs(da) < W) q += (Math.sign(da) || 1) * (1.25 - Math.abs(da) / W); }
       cam.ge = damp(cam.ge, clamp(q, -1, 1) * 1.1, 3, dt); if (Math.abs(cam.ge) > .003) cam.yaw += cam.ge * dt; }
     const la = clamp(pl.speed * .16, 0, 1.3); w.set(pl.pos.x + Math.sin(pl.yaw) * la, pl.pos.y + 1.15 + (pl.lift || 0), pl.pos.z + Math.cos(pl.yaw) * la);
-    if (cam.fila) { const pe = C.aspect < 1, fq = pe ? .72 : .5; let ox = (cam.cx - pl.pos.x) * fq, oz = (cam.cz - pl.pos.z) * fq; const o = Math.hypot(ox, oz); let m = Math.min(1, (pe ? 4.3 : 3) / (o || 1)) * cam.fk; for (let i = 0; i < 4 && height(w.x + ox * m, w.z + oz * m) > pl.pos.y + .45; i++) m = i === 3 ? 0 : m * .5; /* o alvo nunca entra na ladeira */ cam.fo = damp(cam.fo ?? 0, m, m < (cam.fo ?? 0) ? 8 : 2, dt); { /* só recua no eixo da lente: a mãe fica sempre no meio da tela e empurrar pra frente é ir reto */ const sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw), e = (ox * sx + oz * sz) * cam.fo; w.x += sx * e; w.z += sz * e; } } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = Math.max(damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt), height(cam.tgt.x, cam.tgt.z) + .75); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); if (C.aspect < 1) L.y += cam.d * .15 * (1 - cam.fk * .55); C.up.set(0, 1, 0); C.lookAt(L);
+    if (cam.fila) { const pe = C.aspect < 1, fq = pe ? .72 : .5; let ox = (cam.cx - pl.pos.x) * fq, oz = (cam.cz - pl.pos.z) * fq; const o = Math.hypot(ox, oz); let m = Math.min(1, (pe ? 4.3 : 3) / (o || 1)) * cam.fk; for (let i = 0; i < 4 && height(w.x + ox * m, w.z + oz * m) > pl.pos.y + .45; i++) m = i === 3 ? 0 : m * .5; /* o alvo nunca entra na ladeira */ cam.fo = damp(cam.fo ?? 0, m, m < (cam.fo ?? 0) ? 8 : 2, dt); { /* só recua no eixo da lente: a mãe fica sempre no meio da tela e empurrar pra frente é ir reto */ const sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw), e0 = (ox * sx + oz * sz) * cam.fo; let e = e0; for (let i = 0; i < 5 && muros.some(m => Math.hypot(w.x + sx * e - m.x, w.z + sz * e - m.z) < m.r + .4); i++) e = i === 4 ? 0 : e * .5; /* nem entra na casa */ w.x += sx * e; w.z += sz * e; } } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = Math.max(damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt), height(cam.tgt.x, cam.tgt.z) + .75); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); if (C.aspect < 1) L.y += cam.d * .15 * (1 - cam.fk * .55); C.up.set(0, 1, 0); C.lookAt(L);
     cam.fov = damp(cam.fov, Q.reduced ? 0 : clamp((pl.speed - 6) * 1.5, 0, 11), 3, dt);
   }
   if (cam.shake > 0 && !Q.reduced) { cam.shake = Math.max(0, cam.shake - dt * 1.8); const s = cam.shake * cam.shake * .22; C.position.x += (Math.random() - .5) * s; C.position.y += (Math.random() - .5) * s; }

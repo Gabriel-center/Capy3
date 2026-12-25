@@ -102,3 +102,11 @@ Falta:
 - Arte rente ao chão abre o capim (`uLimpo`) e segue a ladeira. A câmera dá um passo de lado quando o filhote some atrás da mãe.
 - Mural com botão em cada pedido; oficina do João com desenho de cada obra; Bento mora longe da caixa de correio.
 - Fica: copa grande pode tapar o desfile por um instante (só some quando tapa a mãe).
+
+### Décima rodada do crítico (nota: visual 8,5; menus 8,5; clareza 8,5; charme 9,5; nada impede o jogo)
+- Enfeite na pata também vai para o save (`D().mao`): fechar o jogo no meio não perde nada, nem o texto da placa.
+- Casa da vó, observatório e tronco da Mãe da Mata são parede para a câmera (`muros` em `flora.js`), e o alvo da câmera não entra neles.
+- Raízes da Mãe da Mata em dois lances, que descem até o chão.
+- O Síndico vem em pessoa promover o lago, onde quer que a mãe esteja.
+- Mapa, álbum e menu somem enquanto se carrega enfeite; ondas do choro não cobrem esses botões; ícone de mover; pedidos em linha inteira no celular; "Pronto" já em foco no controle; textos sem gênero errado; fresta da cachoeira da Serra tapada.
+- Fica: copa grande e crista de duna podem tapar o desfile por um instante.

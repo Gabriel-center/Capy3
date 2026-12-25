@@ -104,6 +104,7 @@ function ipe(cols) { return join([tube([[0, -.3, 0], [.15, 1.6, .1], [-.05, 3, 0
 export const inst = {}, trees = [];                      // trees: pés de fruta com que dá para interagir
 const sets = [], buckets = {}, BK = 40; export const colliders = new Map();
 const ck = (x, z) => ((x / 8 + 200) | 0) * 1000 + ((z / 8 + 200) | 0);
+export const muros = [];   // paredes para a câmera: { x, z, r, y0, y1 }
 export function addCollider(c) { c.r = c.r || .5; const n = Math.ceil(c.r / 8); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const k = ck(c.x + a * 8, c.z + b * 8); let l = colliders.get(k); if (!l) colliders.set(k, l = []); l.push(c); } return c; }
 export function removeCollider(c) { for (const l of colliders.values()) { const i = l.indexOf(c); if (i >= 0) l.splice(i, 1); } }
 export const near = (x, z) => colliders.get(ck(x, z)) || [];

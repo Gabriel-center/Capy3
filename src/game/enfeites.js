@@ -1,7 +1,7 @@
 // Enfeites que a pessoa põe onde quiser. Um desenho por tipo (instâncias), até MAX no chão.
 import * as T from '../../vendor/three.js';
 import { G, U } from '../env.js';
-import { S, save } from '../save.js';
+import { S, save, beforeSave } from '../save.js';
 import { L } from '../i18n.js';
 import { DEC } from '../data/enfeites.js';
 import { join, ball } from '../geo.js';
@@ -52,11 +52,12 @@ function wire(o) { // corpo sólido, luz e lugares de uso
   if (d.luz) { const g = [x, y + d.luz, z, 9, 0]; glows.push(g); w.gl.push(g); } w.o = o; own.push(w);
 }
 function unwire(o) { const i = own.findIndex(w => w.o === o); if (i < 0) return; const w = own[i]; w.cols.forEach(removeCollider); w.sp.forEach(solta); for (const g of w.gl) { const j = glows.indexOf(g); if (j >= 0) glows.splice(j, 1); } own.splice(i, 1); }
-export function restore() { for (const k in inst) kill(k); for (const w of own.slice()) unwire(w.o); D().on = D().on.filter(o => DEC[o[0]]); for (const o of D().on) wire(o); for (const k in DEC) build(k); }
+export function restore() { for (const k in inst) kill(k); for (const w of own.slice()) unwire(w.o); if (D().mao) { if (!mao.volta && !D().on.some(o => o[1] === D().mao[1] && o[2] === D().mao[2])) D().on.push(D().mao); delete D().mao; } D().on = D().on.filter(o => DEC[o[0]]); for (const o of D().on) wire(o); for (const k in DEC) build(k); }
 export function folga(x, z, r) { gone = x == null ? null : { x, z, r }; for (const k in DEC) if (inst[k] || D().on.some(o => o[0] === k)) build(k); }   // cenas grandes pedem chão livre
 // ---- pôr no chão
 export const mao = { k: null, r: 0, ok: false, x: 0, z: 0, volta: null }; let ghost = null, ring = null, bar = null;
 export const arr = { v: false };
+beforeSave(() => { if (mao.volta) D().mao = mao.volta; else if (S.deco) delete S.deco.mao; });   // o que está na pata também vai para o caderno: fechar o jogo não perde nada
 export function pega(k, volta) { solte(true); mao.k = k; mao.r = Math.PI; mao.volta = volta || null; ghost = new T.Group(); ghost.add(new T.Mesh(geo(k), matSolid)); if (DEC[k].mv) { const m = new T.Mesh(geo(k, 'mv'), matSolid); m.position.set(...DEC[k].mp); ghost.add(m); } G.scene.add(ghost); ring ||= new T.Mesh(new T.RingGeometry(.86, 1, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: .9, depthWrite: false })); G.scene.add(ring); barra(); sfx('plop'); }
 function solte(q) { if (ghost) G.scene.remove(ghost); ghost = null; if (ring) G.scene.remove(ring); if (mao.volta && q !== 'pos') { D().on.push(mao.volta); wire(mao.volta); build(mao.volta[0]); } mao.k = null; mao.volta = null; barra(); }
 const K = n => I.device === 'touch' ? '' : `<kbd>${L(n === 'jump' && LABEL.jump[I.device] === 'Espaço' ? ['Espaço', 'Space'] : LABEL[n][I.device])}</kbd>`; let bk = '';
@@ -77,7 +78,7 @@ export function keys() { // devolve true quando a tecla é dos enfeites
 }
 // ---- mexer, tocar, sentar
 provide.push(offer => {
-  if (mao.k) return; for (const w of own) { const o = w.o, d = DEC[o[0]]; if (Math.abs(o[1] - pl.pos.x) > 5 || Math.abs(o[2] - pl.pos.z) > 5) continue; const y = baseY(o[0], o[1], o[2]), R = (d.r || .5) + 1.7; if (arr.v) { offer(o[1], y, o[2], R + 1, { icon: 'colher', label: ['Pegar', 'Pick up'], pri: 2, h: 1.6, dy: 4, do: () => { const i = D().on.indexOf(o); D().on.splice(i, 1); unwire(o); build(o[0]); pega(o[0], o); } }); continue; }
+  if (mao.k) return; for (const w of own) { const o = w.o, d = DEC[o[0]]; if (Math.abs(o[1] - pl.pos.x) > 5 || Math.abs(o[2] - pl.pos.z) > 5) continue; const y = baseY(o[0], o[1], o[2]), R = (d.r || .5) + 1.7; if (arr.v) { offer(o[1], y, o[2], R + 1, { icon: 'mover', label: ['Pegar', 'Pick up'], pri: 2, h: 1.6, dy: 4, do: () => { const i = D().on.indexOf(o); D().on.splice(i, 1); unwire(o); build(o[0]); pega(o[0], o); } }); continue; }
     if (d.som) offer(o[1], y, o[2], R, { icon: 'nota', label: d.b, pri: .1, h: k0(o[0]), dy: 3, do: () => toca(o, d) }); else if (d.s && !d.agua) { const s = w.sp[0] && !w.sp[0].busy ? w.sp[0] : w.sp.find(s => !s.busy); if (s) offer(s.x, y, s.z, R, { icon: 'sentar', label: s.pose === 'sleep' ? ['Deitar', 'Lie down'] : ['Sentar', 'Sit'], pri: -.4, h: 1.7, dy: 3, do: () => emit('acomoda', { x: s.x, z: s.z, y: s.y, yaw: s.yaw, pose: s.pose, d: 7, out: [s.ex, s.ez] }) }); } }
 });
 const k0 = k => k === 'fusca' ? 2.1 : k === 'orelhao' ? 3 : k === 'gramofone' ? 2.3 : 1.7; let gm = 0;

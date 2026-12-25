@@ -130,3 +130,6 @@ img.fig{transition:opacity .25s}img.fig.vem{background:radial-gradient(ellipse 3
 .val.falta{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .li .ic.o_{width:58px;height:58px;margin:-4px 0;flex:none}
 @media (max-height:480px) and (max-width:900px){#tl{max-width:min(250px,40vw);gap:5px}#obj{font-size:calc(13.5px*var(--ts));padding:5px 10px}#fr{font-size:calc(12.5px*var(--ts));gap:1px 7px;padding:4px 9px}#av .av{font-size:calc(14.5px*var(--ts));padding:6px 11px}}
+body.pondo #tr{visibility:hidden}
+#lugar p{text-shadow:0 1px 0 #24160f,0 0 3px #24160f,0 0 7px #24160fb0}
+.li.ped>span:first-of-type{flex:1 1 170px}.li.ped{flex-wrap:wrap;row-gap:6px}.li.ped .val{margin-left:auto}

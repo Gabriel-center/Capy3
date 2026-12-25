@@ -37,7 +37,7 @@ export const DEF = {
 };
 export const nm = k => DEF[k].n; export const vf = k => ({ f: DEF[k].f });
 function make(k) {
-  const d = DEF[k], o = npcs[k] = { id: k, d, t: rand(0, 9), r: d.r, fix: true, yaw: 0 }; const home = k === 'bento' && S.flags.bento ? [8.8, 51.2] : S.npc[k + '_p'] || d.at; /* longe da caixa de correio */ const q = fit(home[0], home[1], { pad: d.r + .3, sl: .5 }); o.x = q[0]; o.z = q[1]; o.y = groundY(o.x, o.z, 1e3); o.sh = blobShadow(d.r * 1.1);
+  const d = DEF[k], o = npcs[k] = { id: k, d, t: rand(0, 9), r: d.r, fix: true, yaw: 0 }; const home = k === 'bento' && S.flags.bento ? [21.5, 45] : S.npc[k + '_p'] || d.at; /* longe da caixa de correio */ const q = fit(home[0], home[1], { pad: d.r + .3, sl: .5 }); o.x = q[0]; o.z = q[1]; o.y = groundY(o.x, o.z, 1e3); o.sh = blobShadow(d.r * 1.1);
   if (d.cap) { const c = o.capy = new Capy({ look: makeLook(d.cap[0], d.cap[1], { seed: 7, size: 1.02, old: 1 }) }); wear(c, d.wear); G.scene.add(c.root); o.vx = o.vz = o.vy = o.sp = 0; o.b = { voz: .1 }; o.idle = 0; }
   else { const a = o.a = d.mk(); o.g = new T.Group(); a.g.scale.multiplyScalar(d.sz || 1); o.g.add(a.g); G.scene.add(o.g); if (d.perch) { const p = perch(d); p.position.set(o.x, o.y, o.z); p.rotation.y = Math.atan2(-o.x, -o.z); G.scene.add(p); o.py = d.perch; o.poste = p; } }
   o.yaw = Math.atan2(-o.x, -o.z); list.push(o); return o;
@@ -45,7 +45,7 @@ function make(k) {
 import { matSolid } from '../world/flora.js';
 function perch(d) { const w = 0x8a6444; const g = d.stand === 'atelie' ? [cyl(.09, .11, 1.5, w, 6).translate(0, .75, 0), box(1.1, .08, .1, w).translate(0, 1.5, 0), [-2.2, 2.2].map(s => cyl(.08, .1, 2.4, w, 6).translate(s, 1.2, -.9)), limb([-2.2, 2.3, -.9], [2.2, 2.3, -.9], .02, .02, 0xe0cfa0, 3), [0xf6b3a6, 0xf7d06a, 0xb7d79b, 0xa8d4dc, 0xd3b9e0].map((c, i) => box(.5, .75, .04, c, { jit: .05 }).translate(-1.5 + i * .75, 1.88 + Math.abs(i - 2) * .05, -.9)), box(1.2, .6, .7, 0xa67c54).translate(1.8, .3, .2), box(.5, .1, .5, 0xc8372d).translate(1.7, .65, .2)] : [cyl(.09, .12, d.perch, w, 6).translate(0, d.perch / 2, 0), box(.7, .09, .12, w).translate(0, d.perch, 0), cone(.18, .2, 0xb0683c, 6).translate(.25, .08, .2)]; const m = new T.Mesh(join(g.flat(9)), matSolid); m.castShadow = true; return m; }
 export function build() { for (const k in DEF) if (!DEF[k].on || DEF[k].on()) make(k); }
-export function appear(k, x, z) { const o = npcs[k] || make(k); if (x != null) { o.x = x; o.z = z; o.y = groundY(x, z, 1e3); if (o.poste) o.poste.position.set(x, o.y, z); } fx.burst('poeira', o, 10, { s: .8, v: 1.6 }); return o; }
+export function appear(k, x, z) { const o = npcs[k] || make(k); if (x != null) { o.tgt = null; o.then = null; o.x = x; o.z = z; o.y = groundY(x, z, 1e3); if (o.poste) o.poste.position.set(x, o.y, z); } fx.burst('poeira', o, 10, { s: .8, v: 1.6 }); return o; }
 export function sai(k) { const o = npcs[k]; if (!o) return; fx.burst('poeira', o, 8, { s: .8, v: 1.4 }); G.scene.remove(o.capy ? o.capy.root : o.g); o.capy?.dispose(); if (o.poste) G.scene.remove(o.poste); dropShadow(o.sh); list.splice(list.indexOf(o), 1); delete npcs[k]; }
 export const moveTo = (k, x, z) => { const o = npcs[k]; if (!o) return; o.tgt = [x, z]; };
 let talkTo = null; export const setTalk = f => talkTo = f; export const busyN = { v: null };

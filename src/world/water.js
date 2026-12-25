@@ -130,6 +130,7 @@ function buildFalls(scene) {
     const me = new T.Mesh(g, m); me.renderOrder = 6; scene.add(me); const f = { me, m, key: riv.key, x: b[0], y: b[2], z: b[1], top: a[2] }; falls.push(f); FALLS.push(f);
     for (let i = 0; i < 26; i++) { const s = i & 1 ? 1 : -1, t = r(), rr = 1.3 + r() * 2.1, off = w + 1 + r() * 2.6; pedra(rr, 0x857c74, { seed: i, rough: .26, col2: 0x6f8a4c }, a[0] + ux * L * (t * 1.2) - uz * s * off, bot + (top - bot) * (1 - t) - .5 + r(), a[1] + uz * L * (t * 1.2) + ux * s * off); }
     for (let i = 0; i < 7; i++) pedra(.7 + r() * .7, 0x7d7670, { seed: 40 + i, rough: .25 }, b[0] + ux * r() * 3 + (r() - .5) * w * 2.4, b[2] - .35, b[1] + uz * r() * 3 + (r() - .5) * w);
+    if (Math.hypot(b[0] + 28, b[1] + 210) < 30) pedra(3.3, 0x857c74, { seed: 61, rough: .24, col2: 0x6f8a4c }, -27.4, 30.4, -211);   // tapa a fresta do barranco: ali a mãe ficava entalada na vista
     pedras.push(join(rock));   // cada queda some junto com o morro em que está, senão as pedras boiam no céu
   }
   scene.userData.fallRocks = pedras;

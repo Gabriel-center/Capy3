@@ -22,7 +22,7 @@ const has = (k, n) => (S.fruit[k] || 0) >= n;
 // quem é quem: nome, voz, lugar, quando aparece
 export const DEF = {
   capitu: { n: ['Vó Capitu', 'Gran Capitu'], f: 215, at: [12.5, 45.5], cap: ['nuvem', 'focinho'], wear: { body: 'xale' }, r: .8 },
-  sindico: { n: ['Síndico', 'The Warden'], f: 330, at: [30, 27], mk: makeQua, on: () => S.flags.quer_sindico || S.flags.sindico, r: .4, sz: 1.5 },
+  sindico: { n: ['Síndico', 'The Warden'], f: 330, at: [30.5, 33.5], mk: makeQua, on: () => S.flags.quer_sindico || S.flags.sindico, r: .4, sz: 1.5 },
   joao: { n: ['João-de-barro', 'João the Ovenbird'], f: 520, at: [26, 40], mk: () => ave('joao'), on: () => S.flags.sindico, r: .5, perch: 1.15, sz: 1.9 },
   zuzu: { n: ['Zuzu', 'Zuzu'], f: 610, at: [-24, 47], mk: () => ave('zuzu'), on: () => S.springs.length > 0, r: .8, perch: 1.5, sz: 1.5, stand: 'atelie' },
   pressa: { n: ['Dona Pressa', 'Mrs. Haste'], f: 150, at: [-219, 7], mk: () => bicho('preguica'), r: .7, sz: 1.5, slow: 1 },

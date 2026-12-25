@@ -23,7 +23,11 @@ void main(){
  float t=uTime; vec2 p=vW.xz;
  vec2 a=p*.55-f*t*.55, b=p*1.25-f*t*1.1;
  float e=.12;
+#ifdef LEVE
+ #define WN(q) (vnoise((q)+vec2(t*.23,t*.17))*1.35)
+#else
  #define WN(q) (vnoise((q)+vec2(t*.23,t*.17))+vnoise((q)*1.9-vec2(t*.31,-t*.12))*.5)
+#endif
  float n0=WN(a), nx=WN(a+vec2(e,0.)), nz=WN(a+vec2(0.,e));
  float dcam=length(uCam-vW); float amp=mix(.16,.04,clamp(dcam/90.,0.,1.));
  vec3 N=normalize(vec3((n0-nx)/e*amp,1.,(n0-nz)/e*amp));
@@ -57,6 +61,7 @@ void main(){
 }`;
 const NAMES = { [PANT]: 'pant', [LENC]: 'lenc', [SEA]: 'sea' };
 const TINT = { 1: [0x1f7f86, 0x8fd6b8], 3: [0x1c6b57, 0x7fc79a], [PANT]: [0x3f7a5c, 0xa9c98a], [LENC]: [0x1590b8, 0x9feee0], 7: [0x1590b8, 0x9feee0], [SEA]: [0x1477a5, 0x8fe6d6], 6: [0x2a6fa0, 0x9ad8dc] };
+const tiles = []; export function longe(x, z) { const f = U.uFar.value; for (const t of tiles) { const s = t.geometry.boundingSphere; t.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < f; } }
 export function build(scene) {
   const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, PANT, LENC, SEA];
   for (const id of ids) {
@@ -74,11 +79,18 @@ export function build(scene) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new T.Float32BufferAttribute(fl, 2)); g.setIndex(idx); g.computeBoundingSphere();
     const tint = TINT[id] || [0x1f7580, 0x8fd0b8];
     const m = new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, uniforms: { ...U, uOff: { value: 0 }, uSea: { value: id === SEA ? 1 : 0 }, uLife: { value: id >= 20 || id >= 8 && id < 12 ? .8 : 0 }, uDeep: { value: new T.Color(tint[0]) }, uShal: { value: new T.Color(tint[1]) }, uRefl: refl.tex, uReflOn: { value: 0 }, uReflM: refl.mat } });
-    const me = new T.Mesh(g, m); me.renderOrder = id === SEA ? 1 : id >= 20 ? 2 : id >= 12 ? 3 : 4; me.frustumCulled = id !== SEA; me.matrixAutoUpdate = false; me.name = 'agua' + id; scene.add(me); mats[id] = m; meshes[id] = me;
+    const ordem = id === SEA ? 1 : id >= 20 ? 2 : id >= 12 ? 3 : 4; let me;
+    if (id < 20) { me = new T.Mesh(g, m); me.renderOrder = ordem; }
+    else { // águas grandes em ladrilhos: só vai para a tela o pedaço que aparece
+      me = new T.Group(); const L = new Map(); for (let q = 0; q < idx.length; q += 3) { const v = idx[q] * 3, k = Math.abs(pos[v]) > 800 ? 'fim' : (pos[v] / 130 | 0) + ',' + (pos[v + 2] / 130 | 0) + (pos[v] < 0 ? '-' : '+'); let l = L.get(k); if (!l) L.set(k, l = []); l.push(idx[q], idx[q + 1], idx[q + 2]); }
+      for (const [k, l] of L) { const mp = new Map(), P = [], F = [], I = l.map(v => { let n = mp.get(v); if (n === undefined) { mp.set(v, n = P.length / 3); P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); F.push(fl[v * 2], fl[v * 2 + 1]); } return n; }); const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(P, 3)); h.setAttribute('flow', new T.Float32BufferAttribute(F, 2)); h.setIndex(I); h.computeBoundingSphere(); h.boundingSphere.radius += 2; const x = new T.Mesh(h, m); x.renderOrder = ordem; x.frustumCulled = k !== 'fim'; x.matrixAutoUpdate = false; x.name = 'agua' + id; me.add(x); if (id !== SEA) tiles.push(x); }
+    }
+    me.matrixAutoUpdate = false; me.name = 'agua' + id; scene.add(me); mats[id] = m; meshes[id] = me;
   }
   buildFalls(scene);
 }
 export function setLevel(id, off, life) { waterOff[id] = off; if (mats[id]) { mats[id].uniforms.uOff.value = off; if (life != null) mats[id].uniforms.uLife.value = life; meshes[id].visible = off > -8; } }
+export function leve(on) { for (const k in mats) { const d = mats[k].defines ||= {}; if (!!d.LEVE === on) continue; if (on) d.LEVE = 1; else delete d.LEVE; mats[k].needsUpdate = true; } }
 export const getLevel = id => waterOff[id];
 
 // cachoeiras: cortina curva + espuma

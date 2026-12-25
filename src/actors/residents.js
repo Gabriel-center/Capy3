@@ -11,7 +11,8 @@ import { wear } from '../data/outfits.js';
 import { PONDS, lives, dwellers, wetSpot, drySpot } from '../game/ponds.js';
 import { rand, pick, dist2, damp, dampA, on, emit, clamp } from '../util.js';
 import { water, height } from '../world/terrain.js';
-import { isNight, clock } from '../world/sky.js';
+import { isNight, clock, weather } from '../world/sky.js';
+import { near as arvores } from '../world/flora.js';
 import * as fx from '../fx.js';
 import { sfx } from '../audio/sfx.js';
 export const res = []; export const spots = [];         // lugares de uso: { x, y, z, yaw, pose, k, rota?, busy }
@@ -35,8 +36,11 @@ function decide(m) {
   const p = here, r = Math.random(); free(m); m.at = rand(5, 14); m.pose = null; m.tgt = null; m.still = 'idle'; if (!p) return; const b = m.b, tr = b.tr;
   if (party.v) { m.st = 'festa'; const a = rand(0, 6.28), d = rand(3, 9.5); m.tgt = [party.x + Math.cos(a) * d, party.z + Math.sin(a) * d]; m.at = rand(14, 30); return; }
   if (sleepy() && tr !== 'cantor' || r < (tr === 'dorminhoco' ? .4 : .08)) { const c = spots.filter(s => !s.busy && s.p === p.id && (s.k === 'dorme')); m.st = 'dorme'; if (c.length && Math.random() < .8) return use(m, pick(c)); const am = byId(amigoDe(m.id)); const s = am && am.st === 'dorme' && !am.spot ? [am.x + Math.cos(b.voz * 40) * .95, am.z + Math.sin(b.voz * 40) * .95] : drySpot(p, (b.voz * 40) % 6.28, 1.1); if (s) m.tgt = s; m.at = rand(25, 60); return; }
+  // chuva: todo mundo se amontoa debaixo da mesma copa, mais perto dos amigos do que seria preciso
+  if (weather.rain > .3 && r < .72) { const c = copa(p); if (c) { const i = res.indexOf(m), a = i * 2.4, d = c.r + 1 + Math.sqrt(i) * .42; m.st = 'chuva'; m.copa = c; m.tgt = [c.x + Math.cos(a) * d, c.z + Math.sin(a) * d]; m.at = rand(18, 34); return; } }
   const day = spots.filter(s => !s.busy && s.p === p.id && s.k !== 'dorme'); if (day.length && r < .42) return use(m, pick(day)); if (r < .72) { const w = wetSpot(p); if (w) { m.st = 'nada'; m.tgt = w; m.at = rand(10, 24); return; } } if (r < .84) { const am = amigoDe(m.id), o = am && Math.random() < .7 && byId(am) || pick(res); if (o !== m && !o.hold && o.st !== 'dorme' && !o.spot) { m.st = 'brinca'; m.par = o; m.at = rand(6, 11); return; } } m.st = pick(['senta', 'come', 'olha', 'senta']); m.tgt = drySpot(p); m.at = rand(9, 20);
 }
+const abrigo = {}; function copa(p) { if (p.id in abrigo) return abrigo[p.id]; let b = null, bd = 1e9; const v = new Set(); for (let d = p.r + 3; d < p.r + 26; d += 5) for (let a = 0; a < 6.28; a += .4) { const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; for (const c of arvores(x, z)) { if (v.has(c) || !(c.r > .2 && c.r < 1.4)) continue; v.add(c); const q = dist2(c.x, c.z, p.x, p.z), h = height(c.x, c.z); if (q > p.r + 2 && q < bd && h - water(c.x, c.z) > .5 && Math.abs(height(c.x + 2, c.z) - h) < .8 && Math.abs(height(c.x, c.z + 2) - h) < .8 && c.copa) { bd = q; b = c; } } } return abrigo[p.id] = b; }
 function use(m, s) { m.st = 'usa'; m.spot = s; s.busy = m; m.fase = 0; m.at = s.d ? s.d * rand(.8, 1.3) : rand(12, 26); if (s.k === 'dorme' && sleepy()) m.at = 60; m.q = 0; }
 const V = {};
 export function update(dt, beat) {
@@ -47,7 +51,7 @@ export function update(dt, beat) {
     if (d < 7 && !m.oi && m.st !== 'dorme' && !m.spot && pl.speed < 5) { m.oi = 1; m.st = 'oi'; m.at = rand(2.5, 4); m.tgt = null; m.capy.feel('feliz', 2); if (Math.random() < .5) sfx('filhote', { b: m.b, at: m, k: 'feliz', v: .7 }); if (Math.random() < .4) fx.puff('coracao', m.x, m.y + 1.2, m.z, { vy: .7, col: 0xff6a88, s: .3, d: 1.2 }); } if (d > 30) m.oi = 0;
     if (m.st === 'usa' && m.spot) { useTick(m, dt, beat); continue; }
     let go = 1e9; if (m.st === 'brinca' && m.par && res.includes(m.par)) { go = steer(m, m.par.x, m.par.z, 4.6, dt, 1.3); if (go < 1.5) { m.at = 0; hop(m, 4); hop(m.par, 4.5); m.par.st = 'brinca'; m.par.par = m; m.par.at = rand(2, 5); sfx('filhote', { b: m.b, at: m, k: 'ri', v: .7 }); } } else if (m.tgt) { const sp = m.st === 'nada' ? 1.5 : m.st === 'festa' ? 4 : 2.1; go = steer(m, m.tgt[0], m.tgt[1], sp, dt, .5); if (go < .6 || (m.pres = (m.pres || 0) + dt) > 16) { m.tgt = null; m.pres = 0; if (m.st === 'nada' && Math.random() < .7) { const w = wetSpot(here || PONDS[0]); if (w && Math.random() < .6) m.tgt = w; } } } else { rest(m, dt); if (m.sw) { m.yaw += Math.sin(m.t * .21 + m.b.voz * 30) * .12 * dt; } }
-    if (!m.tgt) { if (m.st === 'dorme') { still = 'sleep'; if (Math.random() < dt * .12 && d < 25) fx.puff('zzz', m.x, m.y + .9, m.z, { vy: .4, sway: .4, d: 2, s: .26 }); } else if (m.st === 'senta' || m.st === 'oi') still = 'sit'; else if (m.st === 'come') { still = 'idle'; if (!m.capy.act) m.capy.play('eat'); } else if (m.st === 'festa') { still = 'dance'; m.yaw = dampA(m.yaw, Math.atan2(party.x - m.x, party.z - m.z), 3, dt); } if (m.st === 'oi') m.yaw = dampA(m.yaw, Math.atan2(pl.pos.x - m.x, pl.pos.z - m.z), 5, dt); }
+    if (!m.tgt) { if (m.st === 'dorme') { still = 'sleep'; if (Math.random() < dt * .12 && d < 25) fx.puff('zzz', m.x, m.y + .9, m.z, { vy: .4, sway: .4, d: 2, s: .26 }); } else if (m.st === 'senta' || m.st === 'oi') still = 'sit'; else if (m.st === 'chuva') { still = 'sit'; if (m.copa) m.yaw = dampA(m.yaw, Math.atan2(m.x - m.copa.x, m.z - m.copa.z), 3, dt); if (weather.rain < .15) m.at = Math.min(m.at, rand(.2, 3)); else if (!m.capy.act && Math.random() < dt * .1) m.capy.play('shake'); } else if (m.st === 'come') { still = 'idle'; if (!m.capy.act) m.capy.play('eat'); } else if (m.st === 'festa') { still = 'dance'; m.yaw = dampA(m.yaw, Math.atan2(party.x - m.x, party.z - m.z), 3, dt); } if (m.st === 'oi') m.yaw = dampA(m.yaw, Math.atan2(pl.pos.x - m.x, pl.pos.z - m.z), 5, dt); }
     if (m.sw && m.st === 'dorme' && !m.tgt) m.st = 'nada'; anim(m, dt, still, beat); if (m.sw && Math.random() < dt * (m.sp > .3 ? .9 : .25)) fx.ring({ x: m.x, y: water(m.x, m.z), z: m.z }, .9); if (!m.capy.act && still !== 'sleep' && Math.random() < dt * .05) m.capy.play(pick(['yawn', 'scratch', 'nod', 'sneeze'])); parade.sync(m, dt);
   }
 }

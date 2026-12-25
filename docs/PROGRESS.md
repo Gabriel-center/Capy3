@@ -26,7 +26,16 @@ Pronto e verificado jogando com um robô que usa os mesmos controles do jogador:
 - Toque, teclado e mouse, controle; retrato, paisagem e 1280x800; português e inglês; três tamanhos de texto.
 - Som medido em gravação: mistura equilibrada para alto-falante de celular.
 
-Orçamento por quadro (1280x800): leve 33 a 126 chamadas e 150 a 510 mil triângulos; médio até 190 e 860 mil; alto até 350 e 1,6 milhão.
+Orçamento por quadro no celular em pé (390x780): leve até 140 chamadas e 75 a 300 mil triângulos; médio até 195 chamadas e 160 a 560 mil.
+
+Celular primeiro (o dono do jogo joga no telefone):
+- `gfx.aquece()` compila tudo e sobe tudo para a placa atrás da tela de carregar; `gfx.mede()` mede o aparelho e escolhe qualidade, resolução e 60 ou 30 quadros regulares; `gfx.adapt()` corrige durante o jogo.
+- Árvore longe usa versão simplificada (`rala` em `src/geo.js`, ou `f` da espécie); águas grandes vão em ladrilhos; sombra em quadros alternados.
+- Retratos (`src/ui/figs.js`) são lidos da placa sem parar o jogo; o mapa é pintado aos poucos (`pintaMapa`).
+- Som: instrumentos sintetizados num worker (`src/audio/forja.js`), música agendada com folga, volta sozinha se o navegador pausar (`src/audio/synth.js`).
+- Um erro num sistema não para os outros (`segura` em `src/main.js`).
+
+Salvamento: `santuario-das-capivaras-3` no navegador do jogador; nunca mudar a chave nem `v:3` sem migração. Começar de novo guarda a família atual em `santuario-das-capivaras-3.anterior` (Pausa, Salvamento, Família anterior).
 
 ## O que não dá para conferir daqui
 - Velocidade num celular de verdade (aqui o desenho é por software).

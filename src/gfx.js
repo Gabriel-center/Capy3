@@ -28,7 +28,7 @@ export function init(canvas) {
 }
 export function autoLevel() { const gl = G.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; if (/swiftshader|llvmpipe|software/i.test(n)) return 0; if (mobile) return /Adreno.*(7[3-9]\d|8\d\d)|Apple/i.test(n) && Math.min(screen.width, screen.height) > 380 ? 1 : (navigator.deviceMemory || 4) >= 6 ? 1 : 0; return /Intel/i.test(n) && !/Iris|Arc/i.test(n) ? 1 : 2; }
 export function setQuality(l, rebuild = true) {
-  Q.level = l; Q.low = l === 0; Q.high = l === 2; dprMax = Math.min(devicePixelRatio || 1, [1.25, 1.5, 2][l]); dpr = dprMax; sky.sun && sky.shadowQuality();
+  Q.level = l; Q.low = l === 0; Q.high = l === 2; dprMax = Math.min(devicePixelRatio || 1, [1.25, 1.5, 2][l]); dpr = dprMax; sky.sun && sky.shadowQuality(); water.leve(l === 0);
   if (rebuild) { grass.build(G.scene); flora.refresh(U.uCam.value.x, U.uCam.value.z, G.camera, true); }
   resize();
 }

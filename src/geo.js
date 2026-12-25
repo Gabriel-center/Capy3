@@ -1,5 +1,5 @@
 // Oficina de geometria: tudo no jogo é modelado aqui, por código, com cor por vértice.
-import { BufferGeometry, Float32BufferAttribute, BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, ConeGeometry, TorusGeometry, PlaneGeometry, Matrix4, Euler, Quaternion, Vector3, Color, mergeGeometries } from '../vendor/three.js';
+import { BufferGeometry, BufferAttribute, Float32BufferAttribute, BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, ConeGeometry, TorusGeometry, PlaneGeometry, Matrix4, Euler, Quaternion, Vector3, Color, mergeGeometries } from '../vendor/three.js';
 import { TAU, rng } from './util.js';
 const _m = new Matrix4(), _e = new Euler(), _q = new Quaternion(), _p = new Vector3(), _s = new Vector3(), _c = new Color();
 
@@ -29,6 +29,27 @@ export function paint(g0, col, { col2 = null, sway = 0, jit = 0, seed = 1 } = {}
 export function join(list) {
   const l = list.flat(9).filter(Boolean); l.forEach(x => x.deleteAttribute('normal'));
   const g = mergeGeometries(l, false); l.forEach(x => x.dispose()); g.computeVertexNormals(); return g;
+}
+// versão de longe: cada pedaço solto (tronco, tufo, folha) é simplificado na sua própria caixa; se perder corpo, fica como era
+export function rala(g) {
+  const G = g.index ? g.toNonIndexed() : g, p = G.attributes.position.array, n = p.length / 9, M = new Map(), vid = new Int32Array(n * 3), pai = [];
+  const raiz = a => { while (pai[a] !== a) a = pai[a] = pai[pai[a]]; return a; };
+  for (let v = 0; v < n * 3; v++) { const k = Math.round(p[v * 3] * 500) + ',' + Math.round(p[v * 3 + 1] * 500) + ',' + Math.round(p[v * 3 + 2] * 500); let j = M.get(k); if (j === undefined) { M.set(k, j = pai.length); pai.push(j); } vid[v] = j; }
+  for (let t = 0; t < n; t++) { const a = raiz(vid[t * 3]); pai[raiz(vid[t * 3 + 1])] = a; pai[raiz(vid[t * 3 + 2])] = a; }
+  const C = new Map(); for (let t = 0; t < n; t++) { const r = raiz(vid[t * 3]); let l = C.get(r); if (!l) C.set(r, l = []); l.push(t); }
+  const pos = [], de = [], area = (q, o) => { const a = q[o + 3] - q[o], b = q[o + 4] - q[o + 1], c = q[o + 5] - q[o + 2], d = q[o + 6] - q[o], e = q[o + 7] - q[o + 1], f = q[o + 8] - q[o + 2]; return Math.hypot(b * f - c * e, c * d - a * f, a * e - b * d); };
+  for (const l of C.values()) {
+    let A = 0, ok = null; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const t of l) { A += area(p, t * 9); for (let k = 0; k < 9; k++) { const c = k % 3, v = p[t * 9 + k]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; } }
+    if (l.length > 10) for (const N of [2, 3, 4, 6]) {
+      const K = new Map(), id = [], S = []; for (const t of l) for (let k = 0; k < 3; k++) { const o = t * 9 + k * 3, key = [0, 1, 2].map(c => Math.round((p[o + c] - lo[c]) / (hi[c] - lo[c] || 1) * N)).join(); let j = K.get(key); if (j === undefined) { K.set(key, j = S.length); S.push([0, 0, 0, 0]); } const s = S[j]; for (let c = 0; c < 3; c++) s[c] += p[o + c]; s[3]++; id.push(j); }
+      for (const s of S) for (let c = 0; c < 3; c++) s[c] /= s[3];
+      const q = [], d = [], seen = new Set(); let B = 0; l.forEach((t, i) => { const a = id[i * 3], b = id[i * 3 + 1], c = id[i * 3 + 2]; if (a === b || b === c || a === c) return; const k = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(k)) return; seen.add(k); const o = q.length; for (const v of [a, b, c]) q.push(S[v][0], S[v][1], S[v][2]); B += area(q, o); d.push(t * 3, t * 3 + 1, t * 3 + 2); });
+      if (B > A * .66) { if (d.length < l.length * 2.4) ok = [q, d]; break; }
+    }
+    if (ok) { for (const v of ok[0]) pos.push(v); for (const v of ok[1]) de.push(v); } else for (const t of l) for (let k = 0; k < 9; k++) { pos.push(p[t * 9 + k]); if (k < 3) de.push(t * 3 + k); }
+  }
+  const o = new BufferGeometry(); for (const nm in G.attributes) { if (nm === 'normal') continue; const A = G.attributes[nm], w = A.itemSize, out = nm === 'position' ? new Float32Array(pos) : new A.array.constructor(de.length * w); if (nm !== 'position') de.forEach((v, i) => { for (let q = 0; q < w; q++) out[i * w + q] = A.array[v * w + q]; }); o.setAttribute(nm, new BufferAttribute(out, w, A.normalized)); }
+  o.computeVertexNormals(); o.computeBoundingSphere(); return o;
 }
 export const box = (w, h, d, col, o) => paint(new BoxGeometry(w, h, d), col, o);
 export const cyl = (rt, rb, h, col, seg = 7, o) => paint(new CylinderGeometry(rt, rb, h, seg), col, o);

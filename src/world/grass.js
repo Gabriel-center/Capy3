@@ -49,9 +49,9 @@ function blades(n, seg) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
 }
 function flower() {
-  const pet = []; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; const p = new T.CircleGeometry(.085, 5); p.scale(1, 1.25, 1); p.translate(0, .1, 0); p.rotateX(-1.15); p.rotateY(a); pet.push(paint(p, 0xffffff)); }
-  const top = join([...pet, ball(.05, 0xd98a1c, { d: 0 }).translate(0, .03, 0)]); top.translate(0, .5, 0);
-  return join([paint(new T.CylinderGeometry(.012, .016, .5, 3), 0x4c8a3a).translate(0, .25, 0), top]);
+  const pet = []; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; const p = new T.CircleGeometry(.085, 4); p.scale(1, 1.25, 1); p.translate(0, .1, 0); p.rotateX(-1.15); p.rotateY(a); pet.push(paint(p, 0xffffff)); }
+  const top = join([...pet, paint(new T.ConeGeometry(.055, .05, 5, 1, true), 0xd98a1c).translate(0, .03, 0)]); top.translate(0, .5, 0);
+  return join([paint(new T.CylinderGeometry(.012, .016, .5, 3, 1, true), 0x4c8a3a).translate(0, .25, 0), top]);
 }
 export function build(scene) {
   dispose(scene); const L = Q.level;

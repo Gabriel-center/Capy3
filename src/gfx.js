@@ -58,11 +58,13 @@ export function render() {
 // ritmo: 60 quando dá, 30 bem marcado quando não dá. Quadro regular parece mais liso do que quadro corrido.
 export const ritmo = { alvo: 0 }; export const cedo = ms => ritmo.alvo && ms < ritmo.alvo - 5;
 // se o aparelho sofre, primeiro o ritmo, depois a resolução cedem antes do jogo engasgar
+// mudar o tamanho apaga a tela: desenha de novo na mesma hora, senão pisca preto
 export function adapt(dt, soDesce) {
+  if (G.paused) return;   // com um menu aberto nada é desenhado: não há o que medir
   perf.ms = damp(perf.ms, dt * 1000, 1.5, dt); const t30 = ritmo.alvo > 25, goal = t30 ? 33.4 : mobile ? 16.7 : 20;
   if (perf.ms > goal + (t30 ? 5 : 4)) { slowT += dt; fastT = 0; } else if (perf.ms < goal - 6 || t30 && perf.ms < 34.5) { fastT += dt; slowT = 0; } else slowT = fastT = 0;
-  if (slowT > (soDesce ? .9 : 2.2)) { slowT = 0; if (mobile && !t30) { ritmo.alvo = 33.4; perf.ms = 33.4; } else if (dpr > .7) { dpr = Math.max(.7, dpr * .85); teto = dpr; resize(); } else if (!t30) { ritmo.alvo = 33.4; perf.ms = 33.4; } }
-  else if (!soDesce && !mobile && fastT > 14 && dpr < Math.min(dprMax, teto)) { fastT = 0; dpr = Math.min(dprMax, dpr * 1.12); resize(); }
+  if (slowT > (soDesce ? .9 : 2.2)) { slowT = 0; if (mobile && !t30) { ritmo.alvo = 33.4; perf.ms = 33.4; } else if (dpr > .7) { dpr = Math.max(.7, dpr * .85); teto = dpr; resize(); render(); } else if (!t30) { ritmo.alvo = 33.4; perf.ms = 33.4; } }
+  else if (!soDesce && !mobile && fastT > 14 && dpr < Math.min(dprMax, teto)) { fastT = 0; dpr = Math.min(dprMax, dpr * 1.12); resize(); render(); }
 }
 // mede o aparelho de verdade atrás da tela de carregar e escolhe qualidade, resolução e ritmo antes de a abertura começar
 const px1 = new Uint8Array(4); function custo(n) { const gl = G.renderer.getContext(), v = []; for (let i = 0; i < n + 1; i++) { const t = performance.now(); render(); G.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); if (i) v.push(performance.now() - t); if (i && v.reduce((a, b) => a + b) > 700) break; } return v.sort((a, b) => a - b)[v.length >> 1]; }

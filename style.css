@@ -115,3 +115,4 @@ body.cena #av{top:calc(70px + var(--sat))}
 #mapa .longe .sub{display:none}body:has(#cred) #tl{opacity:0}
 #tit .logo b{position:relative;width:max-content}#tit .logo b i{position:absolute;left:100%;top:-.34em;margin-left:.02em;font:900 .52em/1 "Londrina Solid";font-style:normal;color:#24160f;background:#ffcf4a;border:.07em solid #24160f;border-radius:50%;width:1.12em;height:1.12em;display:grid;place-items:center;transform:rotate(9deg);padding-bottom:.06em}
 @media (max-width:560px){#tit .logo b i{left:auto;right:-.35em;top:-.98em}}
+.credt h2{font-size:1.75em;line-height:1.1;margin:6px 0 4px}.credt h3{font-size:.86em;font-weight:400;opacity:.62;line-height:1.2;margin:20px 0 3px}.credt h3:empty{margin:14px 0 0}.credt{text-wrap:balance;padding-bottom:10px}

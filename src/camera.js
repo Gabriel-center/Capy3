@@ -5,7 +5,7 @@ import { I, took } from './input.js';
 import { clamp, damp, dampA, lerp, easeInOut, wrapA } from './util.js';
 import { height, water } from './world/terrain.js';
 import { near } from './world/flora.js';
-export const cam = { yaw: Math.PI, pitch: .3, dist: 8.5, d: 8.5, idle: 9, shot: null, extra: 0, pos: new T.Vector3(), tgt: new T.Vector3(), shake: 0, fov: 0, freeze: false };
+export const cam = { yaw: Math.PI, pitch: .3, dist: 8.5, d: 8.5, idle: 9, shot: null, extra: 0, pos: new T.Vector3(), tgt: new T.Vector3(), shake: 0, fov: 0, freeze: false, fila: 0, fk: 0, lado: 1 };   // fila: quantos vêm atrás; a câmera abre para caber todo mundo
 const v = new T.Vector3(), w = new T.Vector3(), L = new T.Vector3();
 export const floorAt = (x, z) => Math.max(height(x, z), water(x, z));
 export function snap(p, yaw) { cam.yaw = yaw; cam.tgt.copy(p); cam.tgt.y += 1.1; cam.pitch = .3; cam.d = cam.dist; place(1); }
@@ -15,7 +15,7 @@ function arm(tx, ty, tz, yaw, pitch, dist) { // encurta o braço até a linha de
   return ok;
 }
 function place(k) {
-  const t = cam.tgt; let pitch = cam.pitch, want = cam.dist * (I.zoom || 1) * (1 + cam.extra) * (G.camera.aspect < 1 ? 1.12 : 1), d = arm(t.x, t.y, t.z, cam.yaw, pitch, want);
+  const t = cam.tgt; let pitch = cam.pitch + cam.fk * .17, want = cam.dist * (I.zoom || 1) * (1 + cam.extra + cam.fk * .62) * (G.camera.aspect < 1 ? 1.12 : 1), d = arm(t.x, t.y, t.z, cam.yaw, pitch, want);
   // se o morro atrapalha, primeiro sobe, depois aproxima
   for (let i = 0; i < 6 && d < want * .8 && pitch < 1.15; i++) { pitch += .11; d = arm(t.x, t.y, t.z, cam.yaw, pitch, want); }
   cam.up = damp(cam.up ?? pitch, pitch, 7, k === 1 ? 9 : k); cam.d = d < cam.d ? damp(cam.d, d, 16, k === 1 ? 9 : k) : damp(cam.d, d, 3, k === 1 ? 9 : k); const c = Math.cos(cam.up);
@@ -25,11 +25,11 @@ export function update(dt, pl) {
   const C = G.camera; let fov = C.userData.base + cam.fov;
   if (cam.shot) { runShot(dt); fov = cam.shot?.fov || C.userData.base; }
   else if (!cam.freeze) {
-    const lx = I.lookX, ly = I.lookY; I.lookX = I.lookY = 0; if (lx || ly) { cam.idle = 0; cam.yaw -= lx; cam.pitch = clamp(cam.pitch + ly, -.12, 1.25); } else cam.idle += dt;
+    const lx = I.lookX, ly = I.lookY; I.lookX = I.lookY = 0; if (lx || ly) { cam.idle = 0; cam.yaw -= lx; cam.pitch = clamp(cam.pitch + ly, -.12, 1.25); } else cam.idle += dt; cam.fk = damp(cam.fk, 1 - Math.exp(-cam.fila / 5), .9, dt); { const dv = wrapA(cam.yaw - pl.yaw - Math.PI); if (Math.abs(dv) > .3 && Math.abs(dv) < 2) cam.lado = Math.sign(dv); } const vies = cam.fk * .5 * cam.lado;
     if (took('recenter')) { cam.idle = 9; cam.rec = .6; } if (cam.rec > 0) { cam.rec -= dt; cam.yaw = dampA(cam.yaw, pl.yaw + Math.PI, 7, dt); }
-    if (cam.idle > (I.device === 'touch' ? .7 : 1.4) && pl.speed > 1) { const da = wrapA(pl.yaw + Math.PI - cam.yaw), s = Math.abs(da) > 2.4 ? 0 : 1; cam.yaw += da * s * (1 - Math.exp(-(.55 + pl.speed * .12) * dt)); cam.pitch = damp(cam.pitch, pl.swim ? .36 : clamp(.3 - pl.slopeF * .4, .12, .55), 1, dt); }
+    if (cam.idle > (I.device === 'touch' ? .7 : 1.4) && pl.speed > 1) { const da = wrapA(pl.yaw + Math.PI + vies - cam.yaw), s = Math.abs(da) > 2.4 ? 0 : 1; cam.yaw += da * s * (1 - Math.exp(-(.55 + pl.speed * .12) * dt)); cam.pitch = damp(cam.pitch, pl.swim ? .36 : clamp(.3 - pl.slopeF * .4, .12, .55), 1, dt); }
     const la = clamp(pl.speed * .16, 0, 1.3); w.set(pl.pos.x + Math.sin(pl.yaw) * la, pl.pos.y + 1.15 + (pl.lift || 0), pl.pos.z + Math.cos(pl.yaw) * la);
-    cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); C.up.set(0, 1, 0); C.lookAt(L);
+    if (cam.fila) { let ox = (cam.cx - pl.pos.x) * .5, oz = (cam.cz - pl.pos.z) * .5; const o = Math.hypot(ox, oz), m = Math.min(1, 2.8 / (o || 1)); w.x += ox * m * cam.fk; w.z += oz * m * cam.fk; } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); C.up.set(0, 1, 0); C.lookAt(L);
     cam.fov = damp(cam.fov, Q.reduced ? 0 : clamp((pl.speed - 6) * 1.5, 0, 11), 3, dt);
   }
   if (cam.shake > 0 && !Q.reduced) { cam.shake = Math.max(0, cam.shake - dt * 1.8); const s = cam.shake * cam.shake * .22; C.position.x += (Math.random() - .5) * s; C.position.y += (Math.random() - .5) * s; }

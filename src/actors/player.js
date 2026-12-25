@@ -59,7 +59,11 @@ export function update(dt) {
     if (pl.can.duplo && pl.jumps < 2) { pl.jumps = 2; pl.vy = 8.2; pl.glide = false; pl.buf = 0; c.bump(1.25); c.play('spin', .45); sfx('pulo2'); fx.burst('petala', p, 8, { col: [0xffc93c, 0xff9db8, 0xffffff], v: 2, vy: .6, g: 2, s: .22, spin: 1 }); emit('pulo2'); }
     else if (pl.can.folha && !pl.glide) { pl.glide = true; pl.buf = 0; sfx('folha'); c.bump(1.1); emit('planar'); } else if (pl.glide) { pl.glide = false; pl.buf = 0; }
   }
-  if (!pl.ground && !pl.swim) { let g = 22; if (pl.vy > 0 && !I.jumpHeld && pl.jumps === 1 && !pl.boost) g = 40; pl.vy -= g * dt; if (pl.glide) { const lift = U.uWind.value > .8 ? -1.2 : -1.9; pl.vy = Math.max(pl.vy, lift); if (pl.vy < lift + .1) pl.vy = damp(pl.vy, lift, 5, dt); } pl.vy = Math.max(pl.vy, -26); if (pl.vy < 0) pl.boost = false; }
+  if (pl.ground || pl.swim) pl.agarra = 0;
+  else if (!pl.glide && !pl.agarra && m > .3 && pl.vy < 5) { // focinho na beirada: ela se puxa para cima
+    const hx = p.x + mx / m * 1.1, hz = p.z + mz / m * 1.1; for (const k of near(hx, hz)) { const up = k.top - p.y; if (k.off || up < .2 || up > 1.15 || Math.hypot(hx - k.x, hz - k.z) > k.r + .15) continue; pl.agarra = 1; pl.boost = true; pl.vy = Math.max(pl.vy, Math.sqrt(44 * (up + .3))); c.bump(1.16); sfx('pulo', { p: 1.2, v: .6 }); break; }
+  }
+  if (!pl.ground && !pl.swim) { let g = 22; if (pl.vy > 0 && !I.jumpHeld && pl.jumps === 1 && !pl.boost) g = 30; pl.vy -= g * dt; if (pl.glide) { const lift = U.uWind.value > .8 ? -1.2 : -1.9; pl.vy = Math.max(pl.vy, lift); if (pl.vy < lift + .1) pl.vy = damp(pl.vy, lift, 5, dt); } pl.vy = Math.max(pl.vy, -26); if (pl.vy < 0) pl.boost = false; }
   // correntes de ar quente: a folha sobe
   if (pl.glide) for (const t of pl.therm || []) if ((p.x - t.x) ** 2 + (p.z - t.z) ** 2 < t.r * t.r && p.y < t.top) pl.vy = damp(pl.vy, 6.5, 4, dt);
   // ---- integra e colide

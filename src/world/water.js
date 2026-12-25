@@ -74,7 +74,8 @@ export function build(scene) {
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); idx.push(a, c, b, b, c, d);
     }
     if (id === SEA) { // mar aberto até o horizonte
-      const s = pos.length / 3; const za = Z0 + (NZ - 3) * CELL; for (const [x, z] of [[-900, za], [900, za], [-900, 1100], [900, 1100]]) { pos.push(x, 0, z); fl.push(0, 0); } idx.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);
+      // encosta por baixo do mar de perto, nos três lados, para nunca abrir uma fresta
+      for (const [x0, z0, x1, z1] of [[-900, 497, 900, 1100], [-900, 400, -393, 497], [900, 400, 393, 497]]) { const s = pos.length / 3; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { pos.push(x, -.32, z); fl.push(0, 0); } if (x0 < x1) idx.push(s, s + 2, s + 1, s + 2, s + 3, s + 1); else idx.push(s, s + 1, s + 2, s + 2, s + 1, s + 3); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new T.Float32BufferAttribute(fl, 2)); g.setIndex(idx); g.computeBoundingSphere();
     const tint = TINT[id] || [0x1f7580, 0x8fd0b8];

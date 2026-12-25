@@ -112,3 +112,6 @@ body[data-dev=touch] #por{bottom:calc(200px + var(--sab));flex-wrap:nowrap}body[
 .alvo{position:absolute;left:0;top:0;width:42px;height:42px;color:var(--sol,#ffcf4a)}.alvo .ic{width:42px;height:42px;filter:drop-shadow(0 0 2px #24160f) drop-shadow(0 0 1px #24160f)}
 body.cena #av{top:calc(70px + var(--sat))}
 #mapa .sel{outline:4px solid var(--ink);outline-offset:3px;z-index:3}
+#mapa .longe .sub{display:none}body:has(#cred) #tl{opacity:0}
+#tit .logo b{position:relative;width:max-content}#tit .logo b i{position:absolute;left:100%;top:-.34em;margin-left:.02em;font:900 .52em/1 "Londrina Solid";font-style:normal;color:#24160f;background:#ffcf4a;border:.07em solid #24160f;border-radius:50%;width:1.12em;height:1.12em;display:grid;place-items:center;transform:rotate(9deg);padding-bottom:.06em}
+@media (max-width:560px){#tit .logo b i{left:auto;right:-.35em;top:-.98em}}

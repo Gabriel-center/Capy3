@@ -9,11 +9,11 @@ const mk = lush => {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: lush === 'folha' ? T.DoubleSide : T.FrontSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute float sway; attribute float alt; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar; uniform vec3 uCam; varying vec3 vW; varying float vL;\n' + NOISE_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
+    s.vertexShader = 'attribute float sway; attribute float alt; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar,uCena; uniform vec3 uCam; varying vec3 vW; varying float vL;\n' + NOISE_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
       vec3 transformed=position; vF=0.;
       #ifdef USE_INSTANCING
        vec3 io=instanceMatrix[3].xyz; float dd=length(io.xz-uCam.xz); transformed*=1.-smoothstep(uFar*.9,uFar*1.02,dd); vL=texture2D(uLushTex,lushUv(io.xz)).r;
-       { vec3 q=uFocus-uCam; float qq=max(dot(q.xz,q.xz),.01), tt=clamp(dot(io.xz-uCam.xz,q.xz)/qq,0.,.9); float ld=length(io.xz-uCam.xz-q.xz*tt), ly=uCam.y+q.y*tt, sc=length(instanceMatrix[1].xyz); vF=(1.-smoothstep(alt*.2*sc+.5,alt*.32*sc+1.1,ld))*smoothstep(-.4,.5,io.y+alt*sc-ly)*step(length(io.xz-uCam.xz),sqrt(qq)-.4); }
+       { vec3 q=uFocus-uCam; float qq=max(dot(q.xz,q.xz),.01), tt=clamp(dot(io.xz-uCam.xz,q.xz)/qq,0.,.9); float ld=length(io.xz-uCam.xz-q.xz*tt), ly=uCam.y+q.y*tt, sc=length(instanceMatrix[1].xyz); ld-=uCena*2.3; ly-=uCena*1.1; vF=(1.-smoothstep(alt*.2*sc+.5,alt*.32*sc+1.1,ld))*smoothstep(-.4,.5,io.y+alt*sc-ly)*step(length(io.xz-uCam.xz),sqrt(qq)-.4); }
       #else
        vec3 io=modelMatrix[3].xyz; vL=1.;
       #endif

@@ -23,12 +23,12 @@ export function instance(kit, geo, mat) {
   const s = kit.skeleton(), sk = new T.Skeleton(s.bones, s.inv), m = new T.SkinnedMesh(geo, mat); m.add(s.root); m.bind(sk, new T.Matrix4()); m.castShadow = true; m.receiveShadow = false; m.boundingSphere = geo.boundingSphere;
   const J = {}; s.bones.forEach(b => J[b.name] = b); return { mesh: m, J, sk };
 }
-const RIM = `outgoingLight*=cloudShade(vW.xz); { float rf=1.-max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=uSkyHor*rf*rf*rf*.32*diffuseColor.rgb*(1.6-uNight); }
+const RIM = `outgoingLight*=vCl; { float rf=1.-max(dot(normal,normalize(vViewPosition)),0.); outgoingLight+=uSkyHor*rf*rf*rf*.32*diffuseColor.rgb*(1.6-uNight); outgoingLight+=uNight*(vec3(.34,.46,.86)*rf*rf*.3+diffuseColor.rgb*vec3(.12,.12,.16)); /* contorno de luar */ }
 #include <opaque_fragment>`;
 // material simples com cor por vértice (vizinhos, roupas)
 export function vertMat() {
   const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;'); s.fragmentShader = 'varying vec3 vW; uniform vec3 uSkyHor;\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <opaque_fragment>', RIM); };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vW; uniform float uTime;\n' + NOISE_GLSL + CLOUD_GLSL + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz; vCl=nuvem(vW.xz)*folha(vW.xz);'); s.fragmentShader = 'varying vec3 vW; varying float vCl; uniform vec3 uSkyHor; uniform float uNight;\n' + s.fragmentShader.replace('#include <opaque_fragment>', RIM); };
   m.customProgramCacheKey = () => 'rigv'; return m;
 }
 export const VM = vertMat();
@@ -37,8 +37,8 @@ export function furMat(look) {
   const m = new T.MeshLambertMaterial({ flatShading: true }); const u = m.userData.u = { uFur: { value: new T.Color(look.fur) }, uFur2: { value: new T.Color(look.fur2) }, uCream: { value: new T.Color(look.cream) }, uMk: { value: look.mk | 0 }, uMk2: { value: look.mk2 | 0 }, uSeed: { value: look.seed || 0 }, uWetF: { value: 0 }, uGold: { value: look.gold ? 1 : 0 }, uBlush: { value: look.baby ? 1 : .45 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, u);
-    s.vertexShader = 'attribute vec3 bindP; attribute float aZone; varying vec3 vB; varying float vZ; varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz; vB=bindP; vZ=aZone;');
-    s.fragmentShader = 'varying vec3 vB; varying float vZ; varying vec3 vW; uniform vec3 uFur,uFur2,uCream,uSkyHor; uniform int uMk,uMk2; uniform float uSeed,uWetF,uGold,uBlush;\n#define MK(b) ((uMk&(b))!=0)\n#define MK2(b) ((uMk2&(b))!=0)\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <color_fragment>', `
+    s.vertexShader = 'attribute vec3 bindP; attribute float aZone; varying vec3 vB; varying float vZ; varying vec3 vW; uniform float uTime;\n' + NOISE_GLSL + CLOUD_GLSL + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz; vB=bindP; vZ=aZone; vCl=nuvem(vW.xz)*folha(vW.xz);');
+    s.fragmentShader = 'varying vec3 vB; varying float vZ; varying vec3 vW; uniform vec3 uFur,uFur2,uCream,uSkyHor; uniform int uMk,uMk2; uniform float uSeed,uWetF,uGold,uBlush;\n#define MK(b) ((uMk&(b))!=0)\n#define MK2(b) ((uMk2&(b))!=0)\n' + 'varying float vCl; uniform float uNight,uTime;\n' + NOISE_GLSL + s.fragmentShader.replace('#include <color_fragment>', `
      vec3 c=uFur; int z=int(vZ+.5); bool head=z==1||z==9; vec3 q=vB; float ax=abs(q.x);
      if(z==0||z==1||z==2||z==9){ // corpo, cabeça, patas, orelhas
       c*=mix(.86,1.1,smoothstep(.25,1.25,q.y)); float gr=vnoise(q.xy*vec2(9.,26.)+q.z*17.)*.5+vnoise(q.zy*vec2(8.,30.))*.5; c*=.93+gr*.15;

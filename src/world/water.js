@@ -65,11 +65,14 @@ const TINT = { 1: [0x1f7f86, 0x8fd6b8], 3: [0x1c6b57, 0x7fc79a], [PANT]: [0x3f7a
 const uLago = { value: LAKE.level }; const tiles = []; export function longe(x, z) { const f = U.uFar.value; for (const t of tiles) { const s = t.geometry.boundingSphere; t.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (t.mar ? Math.max(f * 1.6, 230) : f); } }
 export function build(scene) {
   const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, PANT, LENC, SEA];
+  // uma passada só pela grade separa os quadrados de cada água
+  const qd = {}; for (const id of ids) qd[id] = [];
+  for (let j = 1; j < NZ - 2; j++) for (let i = 1; i < NX - 2; i++) { const k = j * NX + i, a = WID[k], b = WID[k + 1], c = WID[k + NX], d = WID[k + NX + 1]; if (!(a | b | c | d)) continue; qd[a]?.push(k); if (b !== a) qd[b]?.push(k); if (c !== a && c !== b) qd[c]?.push(k); if (d !== a && d !== b && d !== c) qd[d]?.push(k); }
   for (const id of ids) {
-    const pos = [], fl = [], idx = [], map = new Map(), st = 1;
+    const pos = [], fl = [], idx = [], map = new Map();
     const V = (i, j) => { const k = j * NX + i; let v = map.get(k); if (v === undefined) { v = pos.length / 3; map.set(k, v); const same = WID[k] === id; let l = same ? WL[k] : -99; if (!same) { for (const o of [-1, 1, -NX, NX, -NX - 1, -NX + 1, NX - 1, NX + 1]) if (WID[k + o] === id && WL[k + o] > l) l = WL[k + o]; } pos.push(X0 + i * CELL, l + (id >= 12 && id < 16 ? -.02 : 0), Z0 + j * CELL); fl.push(FX[k], FZ[k]); } return v; };
-    for (let j = 1; j < NZ - 2; j += st) for (let i = 1; i < NX - 2; i += st) {
-      const k = j * NX + i, q = [k, k + 1, k + NX, k + NX + 1]; let any = false, wet = false;
+    for (const k of qd[id]) {
+      const i = k % NX, j = (k - i) / NX, q = [k, k + 1, k + NX, k + NX + 1]; let any = false, wet = false;
       for (const o of q) if (WID[o] === id) { any = true; if (H[o] < WL[o] + .7) wet = true; }
       if (!any || !wet) continue; if (id === SEA && j * CELL + Z0 > 498) continue;
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); idx.push(a, c, b, b, c, d);

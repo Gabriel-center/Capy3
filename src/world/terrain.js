@@ -47,8 +47,9 @@ export const LIGHTHOUSE = { x: 96, z: 366 };
 
 const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; };
 export function weights(x, z, out = [0, 0, 0, 0, 0, 0]) {
-  const n = noise(x * .016, z * .016, 5) * 20 + noise(x * .05, z * .05, 6) * 6; let s = 0;
-  for (let i = 1; i < 6; i++) { const r = REG[i]; s += out[i] = smooth(r.r + 24, r.r - 26, dist2(x, z, r.x, r.z) + n); }
+  // longe da borda de um bioma o ruído não muda nada: só se calcula onde importa
+  let s = 0, n = 99;
+  for (let i = 1; i < 6; i++) { const r = REG[i], dx = x - r.x, dz = z - r.z, R = r.r + 51; if (dx * dx + dz * dz > R * R) { out[i] = 0; continue; } if (n === 99) n = noise(x * .016, z * .016, 5) * 20 + noise(x * .05, z * .05, 6) * 6; s += out[i] = smooth(r.r + 24, r.r - 26, dist2(x, z, r.x, r.z) + n); }
   if (s > 1) { for (let i = 1; i < 6; i++) out[i] /= s; s = 1; } out[0] = 1 - s; return out;
 }
 const shore = x => 372 + noise(x * .012, 3, 8) * 16 + noise(x * .04, 7, 8) * 5;
@@ -78,14 +79,17 @@ function rawH(x, z, w) {
 }
 const MESAS = [[196, -72, 17, 33], [330, 44, 21, 38], [250, 92, 13, 29]];
 
-const POND_BANK = 4, RIV_BANK = 3;
+const POND_BANK = 4, RIV_BANK = 3, perto = (x, z, p, r) => { const a = x - p.x, b = z - p.z; return a < r && a > -r && b < r && b > -r; };
+const PRAIA = []; const praia = i => PRAIA[i] ??= shore(X0 + i * CELL);
+for (const r of RIVERS) { const X = r.p.map(q => q[0]), Z = r.p.map(q => q[1]); r.cx = [Math.min(...X) - 28, Math.max(...X) + 28, Math.min(...Z) - 28, Math.max(...Z) + 28]; }
 function carve(x, z, h, i) {
-  const sh = shore(x), s = smooth(sh - 34, sh + 6, z);
+  const sh = praia(i % NX), s = smooth(sh - 34, sh + 6, z);
   if (s > 0) { h = lerp(h, .7, s); if (z > sh) h = .7 - (z - sh) * .17; if (z > sh - 12) { WID[i] = SEA; WL[i] = 0; } }
-  const cape = smooth(24, 9, dist2(x, z, LIGHTHOUSE.x, LIGHTHOUSE.z)); if (cape > 0) h = lerp(h, 6.6, cape);
-  const isl = dist2(x, z, ISLE.x, ISLE.z) + noise(x * .12, z * .12, 9) * 3; if (isl < ISLE.r + 14) h = Math.max(h, lerp(5, -7, smooth(4, ISLE.r + 12, isl)));
+  if (perto(x, z, LIGHTHOUSE, 25)) { const cape = smooth(24, 9, dist2(x, z, LIGHTHOUSE.x, LIGHTHOUSE.z)); if (cape > 0) h = lerp(h, 6.6, cape); }
+  if (perto(x, z, ISLE, ISLE.r + 18)) { const isl = dist2(x, z, ISLE.x, ISLE.z) + noise(x * .12, z * .12, 9) * 3; if (isl < ISLE.r + 14) h = Math.max(h, lerp(5, -7, smooth(4, ISLE.r + 12, isl))); }
   h = Math.max(h, -9); let rb = 1e9;
   for (const r of RIVERS) {
+    const q = r.cx; if (x < q[0] || x > q[1] || z < q[2] || z > q[3]) continue;
     let bd = 1e9, bt = 0, bk = 0;
     for (let k = 1; k < r.p.length; k++) {
       const a = r.p[k - 1], b = r.p[k];
@@ -100,6 +104,7 @@ function carve(x, z, h, i) {
     if ((d < .9 || d < 4 && h > lv - .1) && WL[i] < lv) { WID[i] = r.id; WL[i] = lv; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); FX[i] = (b[0] - a[0]) / L; FZ[i] = (b[1] - a[1]) / L; }
   }
   for (const p of PONDS) {
+    if (!perto(x, z, p, p.r * 1.22 + 23)) continue;
     const a = Math.atan2(z - p.z, x - p.x), R = p.r * (1 + .1 * Math.sin(a * 2 + p.id) + .07 * Math.sin(a * 3 - p.id * 2) + .04 * Math.sin(a * 5 + p.id));
     const d = dist2(x, z, p.x, p.z) - R; if (d > 22) continue;
     if (d < 0) h = p.level + .5 - (p.deep + .5) * smooth(0, -R * .62, d);
@@ -148,8 +153,8 @@ export async function bake(progress) {
     mix(c, PAL.path, PATH[k] * .85 * (1 - w[5])); g *= 1 - PATH[k];
     const over = WL[k] > -50 ? h - WL[k] : 9;
     if (over < 1.1) { const s = w[3] > .4 ? smooth(.32, .02, over) : smooth(1.1, .35, over); mix(c, w[3] > .4 || w[1] > .4 ? PAL.mud : PAL.sand, s * .85); g *= 1 - s; }
-    if (z > shore(x) - 26) { const s = smooth(shore(x) - 26, shore(x) - 14, z); mix(c, PAL.sand, s); g *= 1 - s; }
-    if (dist2(x, z, ISLE.x, ISLE.z) < 15) { mix(c, PAL.g0[0], .8); g = .8; }
+    const sh = praia(i); if (z > sh - 26) { const s = smooth(sh - 26, sh - 14, z); mix(c, PAL.sand, s); g *= 1 - s; }
+    if (perto(x, z, ISLE, 15) && dist2(x, z, ISLE.x, ISLE.z) < 15) { mix(c, PAL.g0[0], .8); g = .8; }
     GRASS[k] = clamp(g, 0, 1.3);
     COL[k * 4] = clamp(c[0]) * 255; COL[k * 4 + 1] = clamp(c[1]) * 255; COL[k * 4 + 2] = clamp(c[2]) * 255; COL[k * 4 + 3] = clamp(g / 1.3) * 255;
   }
@@ -210,15 +215,15 @@ vec3 lushMix(vec3 c,float l){ float g=dot(c,vec3(.3,.55,.15)); return mix(mix(ve
 export const terrainMat = new T.MeshLambertMaterial();
 terrainMat.onBeforeCompile = s => {
   Object.assign(s.uniforms, U);
-  s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;');
-  s.fragmentShader = 'varying vec3 vW; uniform float uWet;\n' + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.fragmentShader
+  s.vertexShader = 'varying vec3 vW; varying float vN; uniform float uTime;\n' + NOISE_GLSL + CLOUD_GLSL + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz; vCl=nuvem(vW.xz); vN=vnoise(vW.xz*.09+7.);');
+  s.fragmentShader = 'varying vec3 vW; varying float vN; uniform float uWet,uTime;\n' + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.fragmentShader
     .replace('#include <color_fragment>', `
       vec3 gc=texture2D(uColTex,gridUv(vW.xz)).rgb; float lu=texture2D(uLushTex,lushUv(vW.xz)).r;
-      float n1=vnoise(vW.xz*.55), n2=vnoise(vW.xz*2.3), n3=vnoise(vW.xz*.09+7.);
+      float n1=vnoise(vW.xz*.55), n2=vnoise(vW.xz*2.3), n3=vN;
       gc=lushMix(gc,lu); gc*=.9+.12*step(.52,n1)*.6+.1*n2+.1*n3;
       gc=mix(gc,gc*vec3(.72,.74,.8),uWet*.5);
       diffuseColor.rgb=gc;`)
-    .replace('#include <opaque_fragment>', 'outgoingLight*=cloudShade(vW.xz);\n#include <opaque_fragment>');
+    .replace('#include <opaque_fragment>', 'outgoingLight*=vCl*folha(vW.xz);\n#include <opaque_fragment>');
 };
 // malha em blocos, com saia para esconder a emenda entre níveis de detalhe
 const BL = 24;

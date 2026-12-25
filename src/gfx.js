@@ -42,7 +42,7 @@ const pass = (m, to) => { tri.material = m; G.renderer.setRenderTarget(to); G.re
 const pf = new T.Vector3(); const pula = () => { const f = U.uFocus.value, d = pf.distanceToSquared(f) > 9; if (d) pf.copy(f); return d; };
 export function render() {
   if (globalThis.semdesenho) return;
-  const r = G.renderer, t0 = performance.now(); r.info.reset();
+  const r = G.renderer, t0 = performance.now(), e = G.camera.matrixWorld.elements; r.info.reset(); U.uFrente.value.set(-e[8], -e[10]);
   water.renderReflection(r, G.scene, G.camera, [...grass.meshes()].filter(Boolean));
   if (Q.level < 2) { r.shadowMap.autoUpdate = false; if (++qs % (ritmo.alvo > 25 ? 2 : 3) === 0 || qs < 4 || pula()) r.shadowMap.needsUpdate = true; } else r.shadowMap.autoUpdate = true;   // sombra em quadros alternados: metade do trabalho, ninguém vê
   if (!rt) { r.setRenderTarget(null); r.render(G.scene, G.camera); }

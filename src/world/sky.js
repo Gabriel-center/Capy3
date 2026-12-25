@@ -25,11 +25,12 @@ export function build(scene) {
   sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.normalBias = .05; sun.shadow.bias = -.0006; scene.add(sun, sun.target);
   hemi = new T.HemisphereLight(0xffffff, 0x888866, 1.2); scene.add(hemi);
   scene.fog = new T.Fog(0xffffff, 40, 200);
-  sky = new T.Mesh(new T.SphereGeometry(10, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { ...U, ...SU },
+  sky = new T.Mesh(new T.SphereGeometry(10, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { ...U, ...SU },
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
     fragmentShader: `precision highp float; varying vec3 vD; uniform float uTime,uNight,uClouds,uRainbow,uGrey,uStars,uSunVis; uniform vec3 uSkyTop,uSkyHor,uSunDir,uSunCol,uMoonDir; uniform vec4 uShoot;
     ${NOISE_GLSL}
     float fb(vec2 p){ return vnoise(p)*.5+vnoise(p*2.1+3.)*.28+vnoise(p*4.3-1.)*.15+vnoise(p*8.7)*.07; }
+    float fl(vec2 p){ return vnoise(p)*.62+vnoise(p*2.1+3.)*.38; }
     void main(){ vec3 d=normalize(vD); float y=max(d.y,0.);
       vec3 c=mix(uSkyHor,uSkyTop,pow(y,.5)); c=mix(uSkyHor*1.04,c,smoothstep(-.02,.09,d.y));
       float sd=max(dot(d,uSunDir),0.);
@@ -40,14 +41,14 @@ export function build(scene) {
         c+=(s*vec3(.95,.96,1.)+band*vec3(.16,.17,.3)*.9)*uStars*smoothstep(.02,.3,d.y);
         float md=dot(d,uMoonDir); float disc=smoothstep(.9982,.9986,md); float cr=vnoise(d.xy*60.)*.5+vnoise(d.yz*130.)*.2; c=mix(c,vec3(1.,.97,.86)*(1.25-cr*.45),disc*uStars); c+=vec3(.5,.6,.9)*(pow(max(md,0.),300.)*.5+pow(max(md,0.),24.)*.18)*uStars;
         if(uShoot.w>0.){ vec3 a=normalize(uShoot.xyz); vec3 v=normalize(vec3(.7,-.35,.25)); vec3 hd=normalize(a+v*uShoot.w*.55); vec3 tl=normalize(a+v*max(uShoot.w-.28,0.)*.55); vec3 e=hd-tl; float tt=clamp(dot(d-tl,e)/max(dot(e,e),1e-5),0.,1.); float dd=length(d-(tl+e*tt)); c+=vec3(1.,.97,.85)*smoothstep(.0045*tt+.0004,0.,dd)*tt*2.2*(1.-smoothstep(.75,1.,uShoot.w)); } }
-      if(d.y>.015){ vec2 p=d.xz/(d.y+.16)*1.25+uTime*vec2(.006,.0025); float n=fb(p*1.1); float k=smoothstep(.66-uClouds*.34,.86-uClouds*.26,n); float lit=smoothstep(-.1,.22,n-fb(p*1.1+uSunDir.xz*.16));
+      if(d.y>.015){ vec2 p=d.xz/(d.y+.16)*1.25+uTime*vec2(.006,.0025); float n=fb(p*1.1); float k=smoothstep(.66-uClouds*.34,.86-uClouds*.26,n); float lit=smoothstep(-.1,.22,n-fl(p*1.1+uSunDir.xz*.16));
         vec3 cc=mix(mix(uSkyTop,uSkyHor,.65)*.92,uSkyHor*.55+uSunCol*.62*mix(.22,1.,uSunVis),lit); cc=mix(cc,vec3(dot(cc,vec3(.33)))*.8,uGrey*.7); c=mix(c,cc,k*smoothstep(.015,.2,d.y)*.92); }
       if(uRainbow>.01){ float a=acos(clamp(dot(d,-normalize(uSunDir*vec3(1.,-.05,1.))),-1.,1.)); float b=(a-.68)/.075; if(b>0.&&b<1.){ vec3 r=clamp(abs(fract((.0-b*.78)+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); c+=r*sin(b*3.14)*uRainbow*.3*smoothstep(0.,.1,d.y); } }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }));
-  sky.renderOrder = -100; sky.frustumCulled = false; scene.add(sky);
+  sky.renderOrder = 90; /* por último entre os opacos: só pinta o pedaço de céu que aparece */ sky.frustumCulled = false; scene.add(sky);
   evalKeys(clock.h, cur); update(0, new T.Vector3(), true);
 }
 function evalKeys(h, o) {
@@ -88,10 +89,11 @@ export function update(dt, focus, snap = false) {
   U.uSkyTop.value.copy(cur.top).lerp(tmpc.copy(grey).multiplyScalar(lerp(.75, .12, clock.night)), g * .72);
   U.uSkyHor.value.copy(cur.hor).lerp(tmpc.copy(grey).multiplyScalar(lerp(.95, .2, clock.night)), g * .72).lerp(tmpc.copy(mood.col).multiply(cur.hor), mood.k);
   U.uSunCol.value.copy(cur.sun).multiplyScalar(cur.si / 3 * dim); U.uAmb.value.copy(cur.amb).multiplyScalar(cur.ai * .8 * (1 - g * .15));
-  sun.color.copy(cur.sun); sun.intensity = cur.si * dim * (1 - weather.rain * .62); hemi.color.copy(cur.amb).lerp(U.uSkyHor.value, .25); hemi.groundColor.copy(cur.gnd); hemi.intensity = cur.ai * 2.05 * (1 - g * .1) * (1 - weather.rain * .22);
+  sun.color.copy(cur.sun); sun.intensity = cur.si * dim * (1 - weather.rain * .62); hemi.color.copy(cur.amb).lerp(U.uSkyHor.value, .25); hemi.groundColor.copy(cur.gnd); hemi.intensity = cur.ai * 2.05 * (1 - g * .1) * (1 - weather.rain * .22) * (1 + U.uFolha.value * .25);
   SU.uClouds.value = weather.cloud; SU.uGrey.value = g; SU.uRainbow.value = clamp(weather.rainbow) * (1 - clock.night);
   U.uCloud.value = weather.cloud * (1 - weather.rain); U.uWet.value = weather.rain; U.uWind.value = weather.wind;
   const far = [140, 190, 250][Q.level] * mood.fog * (1 - weather.mist * .45) * (1 - weather.rain * .18) * viewBoost.k; U.uFar.value = snap ? far : damp(U.uFar.value, far, 1.2, dt);
+  U.uFolha.value = damp(U.uFolha.value, biome(focus.x, focus.z) === 1 ? U.uSunVis.value * dim : 0, snap ? 99 : .8, dt || 1);
   const f = G.scene.fog; f.color.copy(U.uSkyHor.value); f.far = U.uFar.value; f.near = U.uFar.value * .3;
   if (SU.uShoot.value.w > 0) { SU.uShoot.value.w += dt * .9; if (SU.uShoot.value.w > 1) SU.uShoot.value.w = -1; }
   else if (clock.night > .8 && (shootT -= dt) < 0) { shootT = rand(25, 70); shootingStar(); emit('cadente'); }

@@ -94,8 +94,12 @@ function sound(dt) {
   music.update(dt); ambience(dt);
 }
 let bod = []; const others = () => { bod.length = 0; for (const m of resid.res) if (!m.noP) bod.push(m); for (const w of bb.wild) if (!w.busy && !w.float && w.k !== 'moita' && w.k !== 'tronco') bod.push(w.m); for (const o of npc.list) if (!o.hide && !o.ride && !o.noP) bod.push(o); return bod; };
+// cada sistema anda por si: se um tropeçar, o resto do jogo segue desenhando e tocando
+const caiu = {}; function segura(n, f, a, b) { try { return f(a, b); } catch (e) { const k = n + e.message; if (!(caiu[k] = (caiu[k] || 0) + 1, caiu[k] > 1)) console.error(n, e); } }
+const PARTES = [['agenda', tickJobs], ['cena', cut.tick], ['historia', story.update], ['mae', player.update], ['fila', parade.update], ['filhotes', bb.update], ['moradores', resid.update], ['vizinhos', npc.update], ['bichos', critters.update], ['coleta', collect.update], ['obras', projects.update], ['desejos', wishes.update], ['brincar', play.update], ['vida', vida.update]];
 export function sim(dt) {
-  G.dt = dt; G.t += dt; U.uTime.value += dt; S.stat.tempo += dt; tickJobs(dt); cut.tick(dt); const b = music.beat(); parade.roda.cena = cut.busy(); story.update(dt); player.update(dt); parade.update(dt, b); bb.update(dt); resid.update(dt, b); npc.update(dt, b); critters.update(dt); collect.update(dt); projects.update(dt); wishes.update(dt); play.update(dt); vida.update(dt);
+  G.dt = dt; G.t += dt; U.uTime.value += dt; S.stat.tempo += dt; const b = music.beat(); parade.roda.cena = cut.busy();
+  for (const [n, f] of PARTES) segura(n, f, dt, b);
   parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (!pl.ride) pl.capy.root.position.copy(pl.pos);
 }
 function fila() { const l = parade.line, c = cam.cam, n = Math.min(l.length, 8); c.fila = l.length; let x = 0, z = 0, k = 0; for (let i = 0; i < n; i++) { const m = l[i]; if (Math.hypot(m.x - pl.pos.x, m.z - pl.pos.z) > 16) continue; x += m.x; z += m.z; k++; } if (k) { c.cx = x / k; c.cz = z / k; } else { c.cx = pl.pos.x; c.cz = pl.pos.z; } }
@@ -103,8 +107,8 @@ function frame(dt, first) {
   input.poll(dt); globalThis.__auto?.(); const paused = G.mode === 'jogo' && menusOpen(); G.paused = paused;
   if (G.mode === 'ded') { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); if (dedic.tick(dt)) { dedic.end(); dedic = null; toTitle(); } F.copy(U.uFocus.value); }
   else if (G.mode === 'titulo' || first) { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); const b = music.beat(); pl.lock = 9; pl.idle = 12; player.update(dt); parade.update(dt, b); resid.update(dt, b); npc.update(dt, b); critters.update(dt); projects.update(dt); enf.update(dt); parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (G.mode === 'titulo') titleCam(dt); F.set(U.uFocus.value.x, 7, U.uFocus.value.z); }
-  else if (!paused) { let left = dt; while (left > 1e-4) { const s = Math.min(left, 1 / 30); sim(s); left -= s; } buttons(); photo.tick(dt); fila(); cam.update(dt, pl); F.copy(cam.cam.shot ? cam.cam.shot.cur || pl.pos : pl.pos); if (story.mistAt.v) F.copy(story.mistAt.v); tags(); if ((saveT -= dt) < 0) { saveT = 30; if (!cut.busy()) save(true); } } else { ui.action(null); tags(); }
-  if (!paused || first) { sky.update(dt, F, first); rain.update(dt, F); terrainTick(G.camera.position.x, G.camera.position.z); flora.refresh(U.uFocus.value.x, U.uFocus.value.z, G.camera); props.update(dt, S.springs); const k = pl.pos; if (story.mistAt.v) { const s = k.clone(); k.copy(story.mistAt.v); props.updateMist(dt); k.copy(s); } else props.updateMist(dt); fx.update(dt); shadow.update(); } ui.update(dt); sound(dt);
+  else if (!paused) { let left = dt; while (left > 1e-4) { const s = Math.min(left, 1 / 30); sim(s); left -= s; } segura('botoes', buttons); segura('foto', photo.tick, dt); fila(); cam.update(dt, pl); F.copy(cam.cam.shot ? cam.cam.shot.cur || pl.pos : pl.pos); if (story.mistAt.v) F.copy(story.mistAt.v); tags(); if ((saveT -= dt) < 0) { saveT = 30; if (!cut.busy()) save(true); } } else { ui.action(null); tags(); }
+  if (!paused || first) { sky.update(dt, F, first); rain.update(dt, F); terrainTick(G.camera.position.x, G.camera.position.z); flora.refresh(U.uFocus.value.x, U.uFocus.value.z, G.camera); props.update(dt, S.springs); const k = pl.pos; if (story.mistAt.v) { const s = k.clone(); k.copy(story.mistAt.v); props.updateMist(dt); k.copy(s); } else props.updateMist(dt); fx.update(dt); shadow.update(); } segura('tela', ui.update, dt); segura('som', sound, dt);
   if (!paused || G.dirty) { G.dirty = false; const off = estorvo(); gfx.render(); for (const r of off) r.visible = true; off.length = 0; }
 }
 // cinema: ninguém passa na frente da lente. Some só na hora de desenhar.

@@ -94,7 +94,7 @@ function ipe(cols) { return join([tube([[0, -.3, 0], [.15, 1.6, .1], [-.05, 3, 0
 
 // ---------- plantio ----------
 export const inst = {}, trees = [];                      // trees: pés de fruta com que dá para interagir
-const buckets = {}, BK = 40; export const colliders = new Map();
+const sets = [], buckets = {}, BK = 40; export const colliders = new Map();
 const ck = (x, z) => ((x / 8 + 200) | 0) * 1000 + ((z / 8 + 200) | 0);
 export function addCollider(c) { c.r = c.r || .5; const n = Math.ceil(c.r / 8); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const k = ck(c.x + a * 8, c.z + b * 8); let l = colliders.get(k); if (!l) colliders.set(k, l = []); l.push(c); } return c; }
 export function removeCollider(c) { for (const l of colliders.values()) { const i = l.indexOf(c); if (i >= 0) l.splice(i, 1); } }
@@ -104,7 +104,7 @@ const blocked = (x, z, pad) => { for (const k of keepouts) if (Math.abs(x - k[0]
 export function plant(sp, x, z, s = 1, ry = 0, y = null, tilt = 0) {
   const S = SPECIES[sp]; const w = { sp, x, z, y: y ?? height(x, z) - (S.water ? 0 : .08), s, ry, tilt }; (inst[sp] ||= []).push(w);
   if (S.r) w.col = addCollider({ x, z, r: S.r * s, y: w.y, top: S.top ? w.y + S.top * s : 1e9 });
-  if (S.fruit) { w.fruit = S.fruit; w.full = 1; trees.push(w); } return w;
+  if (S.fruit) { w.fruit = S.fruit; w.full = 1; trees.push(w); } if (sets.length) late(w); return w;
 }
 // [espécie, chance, declive máx., escala, agrupamento]
 const TABLE = [
@@ -142,18 +142,21 @@ export function populate() {
 const waterIsPond = (x, z) => { const i = waterId(x, z); return i > 0 && i < 12; };
 
 // ---------- lotes de desenho ----------
-const sets = []; const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), VP = new T.Vector3(), VS = new T.Vector3();
-export function build(scene) {
-  for (const sp in inst) {
+const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), VP = new T.Vector3(), VS = new T.Vector3();
+const cellOf = (s, o) => { const i = (o.x + 400) / BK | 0, j = (o.z + 400) / BK | 0, k = i * 100 + j; let l = s.map.get(k); if (!l) { s.map.set(k, l = { x: i * BK - 400 + BK / 2, z: j * BK - 400 + BK / 2, l: [] }); s.cells.push(l); } return l; };
+const pose = o => { EU.set((o.tilt || 0) * Math.cos(o.ry), o.ry, (o.tilt || 0) * Math.sin(o.ry)); (o.m ||= new T.Matrix4()).compose(VP.set(o.x, o.y, o.z), QT.setFromEuler(EU), VS.setScalar(o.s)); };
+let cena = null;
+// plantado com o jogo já aberto (pomar, bosque, muda): entra no lote como qualquer outro
+function late(o) { let s = sets.find(q => q.sp === o.sp); if (!s) s = lote(o.sp); else if (!o.m) { pose(o); cellOf(s, o).l.push(o); } lx = 1e9; }
+export function build(scene) { cena = scene; for (const sp in inst) lote(sp); }
+function lote(sp) {
     const S = SPECIES[sp], list = inst[sp], geo = S.g(); if (!geo.boundingSphere) geo.computeBoundingSphere(); geo.computeBoundingBox(); geo.setAttribute('alt', new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(geo.boundingBox.max.y), 1));
     const small = !S.r && !S.water, big = geo.boundingSphere.radius > 2.6;
-    let cap = 0; const cells = new Map(); for (const o of list) { const k = ((o.x + 400) / BK | 0) * 100 + ((o.z + 400) / BK | 0); let l = cells.get(k); if (!l) cells.set(k, l = { x: ((o.x + 400) / BK | 0) * BK - 400 + BK / 2, z: ((o.z + 400) / BK | 0) * BK - 400 + BK / 2, l: [] }); l.l.push(o); EU.set(o.tilt * Math.cos(o.ry), o.ry, o.tilt * Math.sin(o.ry)); o.m = new T.Matrix4().compose(VP.set(o.x, o.y, o.z), QT.setFromEuler(EU), VS.setScalar(o.s)); }
-    cap = Math.min(list.length, small ? 1400 : 1600);
+    const cap = Math.min(list.length + 48, small ? 1400 : 1600);
     const me = new T.InstancedMesh(geo, S.solid ? matSolid : matLush, cap); me.frustumCulled = false; me.receiveShadow = !small; me.castShadow = !S.water; me.count = 0; me.name = sp; me.matrixAutoUpdate = false;
-    const set = { sp, me, cells: [...cells.values()], small, big, cap, shadowN: 0 };
+    const set = { sp, me, map: new Map(), cells: [], small, big, cap, shadowN: 0 };
     me.onBeforeShadow = () => { set.full = me.count; me.count = Math.min(set.shadowN, me.count); }; me.onAfterShadow = () => { me.count = set.full; };
-    scene.add(me); sets.push(set);
-  }
+    for (const o of list) { pose(o); cellOf(set, o).l.push(o); } cena.add(me); sets.push(set); return set;
 }
 let lx = 1e9, lz = 1e9, la = 9;
 const cand = [];
@@ -173,5 +176,5 @@ export function refresh(px, pz, cam, force) {
     s.me.count = n; s.shadowN = s.small ? Math.min(sn, Q.level ? 60 : 0) : sn; s.me.visible = n > 0; if (n) { s.me.instanceMatrix.clearUpdateRanges(); s.me.instanceMatrix.addUpdateRange(0, n * 16); s.me.instanceMatrix.needsUpdate = true; }
   }
 }
-export function touch(o) { EU.set(0, o.ry, 0); o.m.compose(VP.set(o.x, o.y, o.z), QT.setFromEuler(EU), VS.setScalar(o.s)); lx = 1e9; }
+export function touch(o) { pose(o); lx = 1e9; }
 export function floatPads(id, off) { for (const o of inst.vitoria || []) if (o.wid === id) { o.y = water(o.x, o.z) - .02; o.hide = water(o.x, o.z) - height(o.x, o.z) < .25; touch(o); } }

@@ -52,7 +52,7 @@ export function tween(d, up, done, ease = easeInOut) { const j = { t: d, d, up, 
 export function tickJobs(dt) {
   for (let i = jobs.length - 1; i >= 0; i--) {
     const j = jobs[i]; j.t -= dt;
-    if (j.up) j.up(j.ease(clamp(1 - Math.max(0, j.t) / j.d)));
-    if (j.t <= 0 || !j.f) { jobs.splice(i, 1); if (j.f) j.f(); }
+    try { if (j.up) j.up(j.ease(clamp(1 - Math.max(0, j.t) / j.d))); } catch (e) { j.up = null; console.error('agenda', e); }
+    if (j.t <= 0 || !j.f) { jobs.splice(i, 1); if (j.f) try { j.f(); } catch (e) { console.error('agenda', e); } }
   }
 }

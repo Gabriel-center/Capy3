@@ -53,7 +53,8 @@ const DEF = {
 export function wake() {
   if (ctx) { if (ctx.state !== 'running' && !hidden) ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C({ latencyHint: 'interactive' });
   const g = v => { const n = ctx.createGain(); n.gain.value = v; return n; }, comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.2; comp.attack.value = .006; comp.release.value = .22; bus.out = g(.92); comp.connect(bus.out).connect(ctx.destination);
-  bus.duck = g(1); bus.music = g(vol.music); bus.sfx = g(vol.sfx); bus.amb = g(1); bus.duck.connect(bus.music).connect(comp); bus.sfx.connect(comp); bus.amb.connect(bus.sfx);
+  bus.duck = g(1); bus.music = g(vol.music); bus.sfx = g(vol.sfx); bus.amb = g(1); // caixinha de celular não toca grave: menos corpo embaixo, mais ar e presença em cima
+  const eq = (type, f, gain, q) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; if (q) n.Q.value = q; return n; }, e1 = eq('lowshelf', 170, -7), e2 = eq('peaking', 1500, 4.5, .6), e3 = eq('highshelf', 2600, 9), mk = g(1.5); bus.duck.connect(e1).connect(e2).connect(e3).connect(mk).connect(bus.music).connect(comp); bus.sfx.connect(comp); bus.amb.connect(bus.sfx);
   // sala: eco curto e morno, gerado aqui
   const L = ctx.sampleRate * 2.1 | 0, ir = ctx.createBuffer(2, L, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < L; i++) { const t = i / L, x = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.2) * (i < 500 ? i / 500 : 1); l += (x - l) * (.65 - t * .5); d[i] = l; } }
   const rv = ctx.createConvolver(); rv.buffer = ir; bus.rev = g(1); bus.rev.connect(rv); const rg = g(.55); rv.connect(rg); rg.connect(comp); bus.revM = g(1); bus.revM.connect(bus.rev); setVol(); ctx.resume(); renderAll();

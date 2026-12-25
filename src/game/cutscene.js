@@ -25,7 +25,7 @@ import { clock } from '../world/sky.js';
 import { pond, wetSpot } from './ponds.js';
 export const cut = { n: 0, fast: 1 }; let q = Promise.resolve();
 export const busy = () => cut.n > 0;
-export function begin() { cut.n++; pl.lock = 1e9; block.v++; document.body.classList.add('cena'); }
+export function begin() { cut.n++; pl.lock = 1e9; block.v++; if (cut.n === 1) ui.clearPlace(); document.body.classList.add('cena'); }
 export function end() { cut.n = Math.max(0, cut.n - 1); block.v = Math.max(0, block.v - 1); if (!cut.n) { pl.lock = .12; cut.fast = 1; pl.auto = null; pl.pose = null; document.body.classList.remove('cena'); if (cam.shot) endShots(pl); snapBack(); } }
 function snapBack() { const c = G.camera.position; cam.yaw = Math.atan2(c.x - pl.pos.x, c.z - pl.pos.z); cam.tgt.set(pl.pos.x, pl.pos.y + 1.15, pl.pos.z); cam.d = Math.min(cam.dist, c.distanceTo(cam.tgt)); cam.pitch = .3; cam.up = clamp(Math.asin(clamp((c.y - cam.tgt.y) / Math.max(.1, c.distanceTo(cam.tgt)), -.1, .9)), .05, .9); cam.idle = 0; }
 export const wait = t => new Promise(r => after(t, r));

@@ -4,7 +4,7 @@ import { G, U, Q } from '../env.js';
 import { I, took, buzz } from '../input.js';
 import { cam } from '../camera.js';
 import { clamp, damp, dampA, lerp, wrapA, emit, rand, smooth } from '../util.js';
-import { height, water, flow, slope, biome, lushAt, B } from '../world/terrain.js';
+import { height, water, flow, slope, biome, lushAt, B, ISLE } from '../world/terrain.js';
 import { near } from '../world/flora.js';
 import { Capy, makeLook } from './capy.js';
 import { blobShadow } from './shadow.js';
@@ -69,7 +69,7 @@ export function update(dt) {
   }
   p.x = nx; p.z = nz; const hit = pushOut(p, .42, p.y); if (hit && pl.speed > 6.5 && !pl.hitT && (pl.vx * (hit.x - p.x) + pl.vz * (hit.z - p.z)) > 3) { pl.hitT = .8; emit('topada', hit); sfx('toc'); c.bump(.8); pl.vx *= .4; pl.vz *= .4; if (hit.x !== undefined) fx.burst('folha', { x: hit.x, y: p.y + 2.4, z: hit.z }, 5, { col: [0x7cbf50, 0x5fa64a], v: .8, vy: .2, g: 1.2, sway: 1, spin: 1, d: 2.2, s: .3 }); } pl.hitT = Math.max(0, (pl.hitT || 0) - dt) || 0;
   for (const w of pl.walls) { const dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz); if (w.on && d < w.r) { p.x = w.x + dx / d * w.r; p.z = w.z + dz / d * w.r; emit('neblina', w); } }
-  if (p.z > 412) { p.z = Math.min(p.z, 424); pl.vz -= (p.z - 412) * 3 * dt; emit('marforte'); } p.x = clamp(p.x, -376, 376); p.z = Math.max(p.z, -352);
+  const di = Math.hypot(p.x - ISLE.x, p.z - ISLE.z); if (di < ISLE.r + 22) { if (di > ISLE.r + 6) { const k = (di - ISLE.r - 6) * 3 * dt / di; pl.vx -= (p.x - ISLE.x) * k; pl.vz -= (p.z - ISLE.z) * k; if (di > ISLE.r + 16) { p.x = ISLE.x + (p.x - ISLE.x) / di * (ISLE.r + 16); p.z = ISLE.z + (p.z - ISLE.z) / di * (ISLE.r + 16); emit('marforte'); } } } else if (p.z > 412) { p.z = Math.min(p.z, 424); pl.vz -= (p.z - 412) * 3 * dt; emit('marforte'); } p.x = clamp(p.x, -376, 376); p.z = Math.max(p.z, -352);
   const gy2 = groundY(p.x, p.z, p.y + .35), wl2 = water(p.x, p.z);
   if (pl.swim) { p.y = damp(p.y, Math.max(wl2, gy2), 9, dt); pl.vy = 0; pl.ground = false; if (wl2 - gy2 < .55) { pl.swim = false; pl.ground = true; p.y = Math.max(p.y - .0, gy2); c.wet = 1; pl.shakeT = 1.1; } }
   else if (pl.ground) { if (gy2 < p.y - .55) { pl.ground = false; pl.vy = pl.slide ? Math.min(0, -pl.slopeF) : 0; pl.jy = p.y; } else p.y = gy2 > p.y ? gy2 : damp(p.y, gy2, 26, dt); }

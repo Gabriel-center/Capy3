@@ -11,13 +11,15 @@ export const floorAt = (x, z) => Math.max(height(x, z), water(x, z));
 export function snap(p, yaw) { cam.yaw = yaw; cam.tgt.copy(p); cam.tgt.y += 1.1; cam.pitch = .3; cam.d = cam.dist; place(1); }
 function arm(tx, ty, tz, yaw, pitch, dist) { // encurta o braço até a linha de visão ficar livre
   const cp = Math.cos(pitch), sx = Math.sin(yaw) * cp, sy = Math.sin(pitch), sz = Math.cos(yaw) * cp; let ok = dist;
-  for (let i = 1; i <= 14; i++) { const d = dist * i / 14, x = tx + sx * d, z = tz + sz * d, y = ty + sy * d, f = Math.max(height(x, z), height(x + .8, z), height(x - .8, z), height(x, z + .8), height(x, z - .8), water(x, z)) + .55; if (y < f) { ok = Math.max(1.6, d - dist / 14); break; } }
+  for (let i = 1; i <= 14; i++) { const d = dist * i / 14, x = tx + sx * d, z = tz + sz * d, y = ty + sy * d, e = Math.min(.8, d * .16), f = Math.max(height(x, z), height(x + e, z), height(x - e, z), height(x, z + e), height(x, z - e), water(x, z)) + Math.min(.55, .12 + d * .1); if (y < f) { ok = Math.max(1.6, d - dist / 14); break; } }
   return ok;
 }
 function place(k) {
   const t = cam.tgt; const pe = G.camera.aspect < 1; let pitch = cam.pitch + cam.fk * (pe ? .3 : .17), want = cam.dist * (I.zoom || 1) * (1 + cam.extra + cam.fk * (pe ? .78 : .62)) * (G.camera.aspect < 1 ? 1.12 : 1), d = arm(t.x, t.y, t.z, cam.yaw, pitch, want);
   // se o morro atrapalha, primeiro sobe, depois aproxima
-  for (let i = 0; i < 6 && d < want * .8 && pitch < 1.15; i++) { pitch += .11; d = arm(t.x, t.y, t.z, cam.yaw, pitch, want); }
+  // costas contra o paredão: a câmera gira sozinha para o lado aberto
+  if (d < want * .7 && k !== 1 && cam.idle > .35) { if (!cam.gira) { let b = 0, bd = d; for (const q of [.5, -.5, 1, -1, 1.5, -1.5, 2.1, -2.1]) { const e = arm(t.x, t.y, t.z, cam.yaw + q, pitch, want) - Math.abs(q) * .4; if (e > bd + .8) { bd = e; b = q; } } cam.gira = Math.sign(b); } cam.vg = damp(cam.vg || 0, cam.gira * 1.5, 4, k); } else { cam.vg = damp(cam.vg || 0, 0, 5, k); if (Math.abs(cam.vg) < .05) cam.gira = 0; } if (k !== 1) cam.yaw += cam.vg * k;
+  for (let i = 0; i < 10 && d < want * .8 && pitch < 1.32; i++) { pitch += .11; d = arm(t.x, t.y, t.z, cam.yaw, pitch, want); }
   cam.up = damp(cam.up ?? pitch, pitch, 7, k === 1 ? 9 : k); cam.d = d < cam.d ? damp(cam.d, d, 16, k === 1 ? 9 : k) : damp(cam.d, d, 3, k === 1 ? 9 : k); const c = Math.cos(cam.up);
   v.set(t.x + Math.sin(cam.yaw) * c * cam.d, t.y + Math.sin(cam.up) * cam.d, t.z + Math.cos(cam.yaw) * c * cam.d); const f = floorAt(v.x, v.z) + .6; if (v.y < f) v.y = f; cam.pos.copy(v);
 }
@@ -29,7 +31,7 @@ export function update(dt, pl) {
     if (took('recenter')) { cam.idle = 9; cam.rec = .6; } if (cam.rec > 0) { cam.rec -= dt; cam.yaw = dampA(cam.yaw, pl.yaw + Math.PI, 7, dt); }
     if (cam.idle > (I.device === 'touch' ? .7 : 1.4) && pl.speed > 1) { const da = wrapA(pl.yaw + Math.PI + vies - cam.yaw), s = Math.abs(da) > 2.4 ? 0 : 1; cam.yaw += da * s * (1 - Math.exp(-(.55 + pl.speed * .12) * dt)); cam.pitch = damp(cam.pitch, pl.swim ? .36 : clamp(.3 - pl.slopeF * .4, .12, .55), 1, dt); }
     const la = clamp(pl.speed * .16, 0, 1.3); w.set(pl.pos.x + Math.sin(pl.yaw) * la, pl.pos.y + 1.15 + (pl.lift || 0), pl.pos.z + Math.cos(pl.yaw) * la);
-    if (cam.fila) { const pe = C.aspect < 1, fq = pe ? .72 : .5; let ox = (cam.cx - pl.pos.x) * fq, oz = (cam.cz - pl.pos.z) * fq; const o = Math.hypot(ox, oz), m = Math.min(1, (pe ? 3.3 : 2.8) / (o || 1)); w.x += ox * m * cam.fk; w.z += oz * m * cam.fk; } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); if (C.aspect < 1) L.y += cam.d * .11 * (1 - cam.fk * .6); C.up.set(0, 1, 0); C.lookAt(L);
+    if (cam.fila) { const pe = C.aspect < 1, fq = pe ? .72 : .5; let ox = (cam.cx - pl.pos.x) * fq, oz = (cam.cz - pl.pos.z) * fq; const o = Math.hypot(ox, oz); let m = Math.min(1, (pe ? 3.3 : 2.8) / (o || 1)) * cam.fk; for (let i = 0; i < 4 && height(w.x + ox * m, w.z + oz * m) > pl.pos.y + .45; i++) m = i === 3 ? 0 : m * .5; /* o alvo nunca entra na ladeira */ cam.fo = damp(cam.fo ?? 0, m, m < (cam.fo ?? 0) ? 8 : 2, dt); w.x += ox * cam.fo; w.z += oz * cam.fo; } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = Math.max(damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt), height(cam.tgt.x, cam.tgt.z) + .75); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); if (C.aspect < 1) L.y += cam.d * .11 * (1 - cam.fk * .6); C.up.set(0, 1, 0); C.lookAt(L);
     cam.fov = damp(cam.fov, Q.reduced ? 0 : clamp((pl.speed - 6) * 1.5, 0, 11), 3, dt);
   }
   if (cam.shake > 0 && !Q.reduced) { cam.shake = Math.max(0, cam.shake - dt * 1.8); const s = cam.shake * cam.shake * .22; C.position.x += (Math.random() - .5) * s; C.position.y += (Math.random() - .5) * s; }

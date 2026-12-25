@@ -42,12 +42,17 @@ Salvamento: `santuario-das-capivaras-3` no navegador do jogador; nunca mudar a c
 - O som com ouvido humano.
 
 ## Parado aqui (retomar por este ponto)
-Duas rodadas do crítico independente foram feitas e consertadas. Na segunda entraram: cantar acorda a nascente, objetivo que encolhe em vez de sumir (toque reabre e chama a borboleta), seta sobre o próximo passo até o terceiro resgate, avisos sempre abaixo dos cartões, conversas de perfil no celular em pé, desfile inteiro na tela em pé, uma planta por filhote em volta do lago (`S.cant`), mural que mostra o caminho de cada pedido, mapa com o que acontece hoje, flores por região, noite mais azul, espuma sem retângulos.
+Quatro rodadas de crítico independente feitas e consertadas. Nas duas últimas entraram:
+- Subir em pedra: o filhote lá em cima não empurra mais a mãe no ar, ela se puxa pela beirada, o botão aparece de mais longe.
+- Câmera: não afunda mais em duna ou paredão (margem gradual, gira sozinha para o lado aberto, o alvo do desfile nunca entra na ladeira).
+- Conversas: câmera escolhe o lado sem árvore, banco nem filhote na frente; o desfile dá a volta e assiste do fundo. Dona Maré mora agora na areia plana (148, 351).
+- Nascentes: o coro escolhe o trecho livre da margem e aparece inteiro nas seis. Neblinas abrem sobre o marco de cada região.
+- Farol, baleia, reencontro, guarda-roupa e retrato enquadrados em pé. Mar sem fresta, boca dos rios secos sem corte reto.
+- Palmeiras simples de longe, mar escondido quando não aparece: Mata 297 mil para 235 mil triângulos na qualidade baixa.
 
-Conferido em tela: reencontro e casamento no celular, folclore, texto enorme em pé e deitado, enfeites por toque e controle, salvar e recarregar, sem internet, importar do Capy2.
+Conferido: jogo no ar em gabriel-center.github.io/Capy3 (arquivos iguais aos do repositório, abre, dedicação, título, jogo novo), sem internet, salvar e recarregar, importar do Capy2, seis nascentes, reencontro, casamento, manhã seguinte.
 
 Falta:
 - Celular de verdade (velocidade, som, vibração): só o jogador pode dizer.
-- Qualidade média passa de 300 mil triângulos na Mata e na Serra; a baixa fica dentro.
-- Golas de cachecol um pouco soltas de perto; cupim na frente do Seu Duzentos em alguns ângulos.
-- Conferir o jogo no ar em gabriel-center.github.io/Capy3.
+- Qualidade média passa de 300 mil triângulos na Mata (até 400 mil) e na Serra; o jogo baixa sozinho para a leve se o aparelho não der conta.
+- Mato alto às vezes cobre os pés de quem conversa.

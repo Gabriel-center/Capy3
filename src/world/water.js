@@ -9,8 +9,9 @@ import { rng, clamp } from '../util.js';
 const mats = {}, meshes = {};
 export const refl = { tex: { value: null }, on: { value: 0 }, mat: { value: new T.Matrix4() } };
 const vs = `
-attribute vec2 flow; varying vec3 vW; varying vec2 vFlow; uniform float uOff; uniform float uTime; uniform float uSea; uniform mat4 uReflM; varying vec4 vR;
-void main(){ vec3 p=position; p.y+=uOff; 
+attribute vec2 flow; varying vec3 vW; varying vec2 vFlow; uniform float uOff,uBoca,uLago; uniform float uTime; uniform float uSea; uniform mat4 uReflM; varying vec4 vR;
+void main(){ vec3 p=position; p.y+=uOff;
+ if(uBoca>.5&&uOff<-.001) p.y=max(p.y,uLago-.02-12.*smoothstep(40.,56.,length(p.xz)));
  if(uSea>.5) p.y+=(sin(p.x*.06+uTime*.7)+sin(p.z*.09+p.x*.03+uTime*.9))*.13;
  vW=p; vFlow=flow; vR=uReflM*vec4(p,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const fs = `
@@ -61,7 +62,7 @@ void main(){
 }`;
 const NAMES = { [PANT]: 'pant', [LENC]: 'lenc', [SEA]: 'sea' };
 const TINT = { 1: [0x1f7f86, 0x8fd6b8], 3: [0x1c6b57, 0x7fc79a], [PANT]: [0x3f7a5c, 0xa9c98a], [LENC]: [0x1590b8, 0x9feee0], 7: [0x1590b8, 0x9feee0], [SEA]: [0x1477a5, 0x8fe6d6], 6: [0x2a6fa0, 0x9ad8dc] };
-const tiles = []; export function longe(x, z) { const f = U.uFar.value; for (const t of tiles) { const s = t.geometry.boundingSphere; t.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (t.mar ? Math.max(f * 1.6, 230) : f); } }
+const uLago = { value: LAKE.level }; const tiles = []; export function longe(x, z) { const f = U.uFar.value; for (const t of tiles) { const s = t.geometry.boundingSphere; t.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (t.mar ? Math.max(f * 1.6, 230) : f); } }
 export function build(scene) {
   const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, PANT, LENC, SEA];
   for (const id of ids) {
@@ -79,7 +80,7 @@ export function build(scene) {
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('flow', new T.Float32BufferAttribute(fl, 2)); g.setIndex(idx); g.computeBoundingSphere();
     const tint = TINT[id] || [0x1f7580, 0x8fd0b8];
-    const m = new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, uniforms: { ...U, uOff: { value: 0 }, uSea: { value: id === SEA ? 1 : 0 }, uLife: { value: id >= 20 || id >= 8 && id < 12 ? .8 : 0 }, uDeep: { value: new T.Color(tint[0]) }, uShal: { value: new T.Color(tint[1]) }, uRefl: refl.tex, uReflOn: { value: 0 }, uReflM: refl.mat } });
+    const m = new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, uniforms: { ...U, uOff: { value: 0 }, uBoca: { value: id >= 12 && id < 15 ? 1 : 0 }, uLago, uSea: { value: id === SEA ? 1 : 0 }, uLife: { value: id >= 20 || id >= 8 && id < 12 ? .8 : 0 }, uDeep: { value: new T.Color(tint[0]) }, uShal: { value: new T.Color(tint[1]) }, uRefl: refl.tex, uReflOn: { value: 0 }, uReflM: refl.mat } });
     const ordem = id === SEA ? 1 : id >= 20 ? 2 : id >= 12 ? 3 : 4; let me;
     if (id < 20) { me = new T.Mesh(g, m); me.renderOrder = ordem; }
     else { // águas grandes em ladrilhos: só vai para a tela o pedaço que aparece
@@ -90,7 +91,7 @@ export function build(scene) {
   }
   buildFalls(scene);
 }
-export function setLevel(id, off, life) { waterOff[id] = off; if (mats[id]) { mats[id].uniforms.uOff.value = off; if (life != null) mats[id].uniforms.uLife.value = life; meshes[id].visible = off > -8; } }
+export function setLevel(id, off, life) { waterOff[id] = off; if (id === 1) uLago.value = LAKE.level + off; if (mats[id]) { mats[id].uniforms.uOff.value = off; if (life != null) mats[id].uniforms.uLife.value = life; meshes[id].visible = off > -8 || id >= 12 && id < 15; } }
 export function leve(on) { for (const k in mats) { const d = mats[k].defines ||= {}; if (!!d.LEVE === on) continue; if (on) d.LEVE = 1; else delete d.LEVE; mats[k].needsUpdate = true; } }
 export const getLevel = id => waterOff[id];
 

@@ -165,7 +165,7 @@ export function height(x, z) {
 const cell = (x, z) => clamp(Math.round((z - Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - X0) / CELL), 0, NX - 1);
 export const biome = (x, z) => BIO[cell(x, z)];
 export const waterId = (x, z) => WID[cell(x, z)];
-export function water(x, z) { const k = cell(x, z), id = WID[k]; if (!id) return -99; const l = WL[k] + waterOff[id]; return id >= 12 && id < 16 ? Math.max(l, riverLevel(x, z, k) + waterOff[id]) - .02 : l; }
+export function water(x, z) { const k = cell(x, z), id = WID[k]; if (!id) return -99; const l = WL[k] + waterOff[id]; if (id >= 12 && id < 15 && waterOff[id] < -.001) { const r = Math.hypot(x, z); if (r < 56) { const u = clamp((r - 40) / 16, 0, 1), q = LAKE.level + waterOff[1] - .02 - 12 * u * u * (3 - 2 * u); if (q > l) return q; } } return id >= 12 && id < 16 ? Math.max(l, riverLevel(x, z, k) + waterOff[id]) - .02 : l; }
 function riverLevel(x, z, k) { // interpola entre células do rio para não dar degrau
   const fx = (x - X0) / CELL, fz = (z - Z0) / CELL, i = clamp(fx | 0, 0, NX - 2), j = clamp(fz | 0, 0, NZ - 2), u = fx - i, v = fz - j, q = j * NX + i; let s = 0, n = 0;
   for (const [o, m] of [[0, (1 - u) * (1 - v)], [1, u * (1 - v)], [NX, (1 - u) * v], [NX + 1, u * v]]) if (WL[q + o] > -50) { s += WL[q + o] * m; n += m; } return n ? s / n : WL[k];

@@ -31,7 +31,7 @@ export const DEF = {
   juca: { n: ['Jacaré Juca', 'Juca the Caiman'], f: 120, at: [-246, 208], mk: () => bicho('jacare'), r: 1.1, sz: 1.35 },
   tuiuiu: { n: ['Seu Tuiuiú', 'Mr. Jabiru'], f: 240, at: [-158, 251], mk: () => ave('tuiuiu'), r: .6, sz: 1.5 },
   gralha: { n: ['Gralha Azulina', 'Azulina the Jay'], f: 560, at: [23, -178], mk: () => ave('gralha'), r: .5, perch: 1, sz: 1.7 },
-  mare: { n: ['Dona Maré', 'Mrs. Tide'], f: 170, at: [143, 338], mk: () => bicho('tartaruga'), r: 1, sz: 1.7 },
+  mare: { n: ['Dona Maré', 'Mrs. Tide'], f: 170, at: [148, 351], mk: () => bicho('tartaruga'), r: 1, sz: 1.7 },
   sapo: { n: ['Sapo-cururu', 'Cururu Toad'], f: 95, at: [-46, 112], mk: sapo, r: .5, sz: 1.4 },
   bento: { n: ['Bento', 'Bento'], f: 175, at: [112, 458], cap: ['cinza', 'focinho cinta'], wear: { head: 'chapeu_palha' }, on: () => S.flags.baleia, r: .8 },
 };

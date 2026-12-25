@@ -24,6 +24,7 @@ const cap = () => [11, 18, 28][Q.level] + (party.v ? [5, 8, 12][Q.level] : 0);
 function pickWho(p) { const l = dwellers(p.id).filter(i => !S.line.includes(i)); if (l.length <= cap()) return l; const sc = i => (S.fam[i].wb ? -3 : 0) - (S.fam[i].d >= clock.day - 1 ? 2 : 0) + ((parseInt(i, 36) || i.length * 7) * 13 + rot * 5) % 17 * .3; return l.sort((a, b) => sc(a) - sc(b)).slice(0, cap()); }
 function place(m, p, first) { const w = isNight() || Math.random() < .5 ? null : wetSpot(p), s = w || drySpot(p) || [p.x + p.r + 3, p.z]; m.x = s[0]; m.z = s[1]; m.y = Math.max(groundY(m.x, m.z, 1e3), water(m.x, m.z)); m.yaw = rand(0, 6.28); }
 export function clear() { for (const m of res.slice()) drop(m); here = null; }
+export function lota() { chk = .7; for (let i = 0; i < 12; i++) fill(); }   // festa: todo mundo de uma vez
 function fill() {
   let b = null, bd = 1e9; for (const p of PONDS) { if (!lives(p)) continue; const d = dist2(p.x, p.z, pl.pos.x, pl.pos.z) - p.r; if (d < bd) { bd = d; b = p; } } if (bd > 85) b = null; if (b !== here) { for (const m of res.slice()) drop(m); here = b; rot++; } if (!b) return;
   const want = pickWho(b); for (const m of res.slice()) if (!want.includes(m.id) && !m.hold) drop(m); let n = 0; for (const id of want) { if (byId(id) || n > 3) continue; const m = add(id); if (m) { place(m, b); n++; } }

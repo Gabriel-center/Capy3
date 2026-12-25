@@ -22,7 +22,7 @@ const sign = (c = 0xf6d67a) => [cyl(.07, .08, 1.5, WD, 6).translate(0, .7, 0), b
 export const PIL = {};                                   // pedras altas com filhote em cima
 export function plan() {
   for (const [k, p] of Object.entries(PLACES)) if (p.s == null && k !== 'cach_mata' && k !== 'cach_serra') keepout(p.p[0], p.p[1], { mae_mata: 9, campinho: 15, pomar: 13, gruta: 9, ninhal: 7, farol: 8, ilha: 5, pedra_lua: 9, clareira: 10, mesa: 8, ponte: 11, bambuzal: 11 }[k] || 5);
-  keepout(0, 0, 58); for (const s of SPRINGS) keepout(s.x, s.z, s.r + 7); for (const b of BABIES) keepout(b.p[0], b.p[1], b.s.startsWith('alto') || b.s === 'planar' ? 7 : b.s === 'moita' || b.s === 'tronco' || b.s === 'pega' ? 3.5 : 2.2);
+  keepout(0, 0, 58); keepout(4, 68, 13.5); for (const s of SPRINGS) keepout(s.x, s.z, s.r + 7); for (const b of BABIES) keepout(b.p[0], b.p[1], b.s.startsWith('alto') || b.s === 'planar' ? 7 : b.s === 'moita' || b.s === 'tronco' || b.s === 'pega' ? 3.5 : 2.2);
   for (const n of [[-190, 22, 5], [205, 14, 5], [-244, 218, 6], [20, -196, 5], [158, 352, 6], [-130, 176, 5]]) keepout(...n);
 }
 export function build() {

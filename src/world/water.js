@@ -44,7 +44,7 @@ void main(){
  float fn=vnoise(p*1.7+t*.2)*.6+vnoise(p*4.1-t*.3)*.4;
  float band=smoothstep(.30,.02,dep-.05*sin(t*1.1+fn*6.)); float ring=smoothstep(.05,.0,abs(dep-.42-.13*sin(t*.8+p.x*.2+p.y*.15))-.03);
  float inc=smoothstep(.05,.2,abs(texture2D(uHTex,gridUv(vW.xz+vec2(1.2,.0))).r-gd)+abs(texture2D(uHTex,gridUv(vW.xz+vec2(.0,1.2))).r-gd)); ring*=inc; band*=mix(.0,1.,inc); float foam=max(band*step(.42,fn),ring*step(.56,fn)*.6);
- if(sp>.1){ vec2 dir=vFlow/sp; vec2 q=vec2(dot(p,dir)-t*2.6,dot(p,vec2(-dir.y,dir.x))); float st=vnoise(vec2(q.x*.35,q.y*2.6)); foam=max(foam,smoothstep(.72,.86,st)*.55); }
+ if(sp>.1){ vec2 dir=vFlow/sp; vec2 q=vec2(dot(p,dir)-t*2.6,dot(p,vec2(-dir.y,dir.x))); float st=vnoise(vec2(q.x*.5,q.y*3.1))*.55+vnoise(vec2(q.x*1.3+7.,q.y*5.3))*.45; foam=max(foam,smoothstep(.62,.84,st)*.3); }
  if(uSea>.5){ float wv=fract(dep*.42+t*.11+vnoise(p*.05)*1.2); foam=max(foam,smoothstep(.9,.97,wv)*smoothstep(2.6,.3,dep)*step(.35,fn)); }
  // pingos de chuva
  if(uWet>.05){ vec2 c=floor(p*1.4); vec2 g=fract(p*1.4)-.5; float h=h21(c); float r=fract(t*1.1+h*7.); float w=abs(length(g+(.5-h)*.4)-r*.42); foam=max(foam,smoothstep(.05,.0,w)*(1.-r)*uWet*.8); }

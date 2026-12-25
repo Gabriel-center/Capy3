@@ -9,10 +9,11 @@ const mk = lush => {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: lush === 'folha' ? T.DoubleSide : T.FrontSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute float sway; uniform float uTime,uWind,uFar; uniform vec3 uCam; varying vec3 vW; varying float vL;\n' + NOISE_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
-      vec3 transformed=position; 
+    s.vertexShader = 'attribute float sway; attribute float alt; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar; uniform vec3 uCam; varying vec3 vW; varying float vL;\n' + NOISE_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
+      vec3 transformed=position; vF=0.;
       #ifdef USE_INSTANCING
        vec3 io=instanceMatrix[3].xyz; float dd=length(io.xz-uCam.xz); transformed*=1.-smoothstep(uFar*.9,uFar*1.02,dd); vL=texture2D(uLushTex,lushUv(io.xz)).r;
+       { vec3 q=uFocus-uCam; float qq=max(dot(q.xz,q.xz),.01), tt=clamp(dot(io.xz-uCam.xz,q.xz)/qq,0.,.9); float ld=length(io.xz-uCam.xz-q.xz*tt), ly=uCam.y+q.y*tt, sc=length(instanceMatrix[1].xyz); vF=(1.-smoothstep(alt*.2*sc+.5,alt*.32*sc+1.1,ld))*smoothstep(-.4,.5,io.y+alt*sc-ly)*step(length(io.xz-uCam.xz),sqrt(qq)-.4); }
       #else
        vec3 io=modelMatrix[3].xyz; vL=1.;
       #endif
@@ -24,8 +25,12 @@ const mk = lush => {
       wq=instanceMatrix*wq;
       #endif
       vW=(modelMatrix*wq).xyz;`);
-    s.fragmentShader = 'varying vec3 vW; varying float vL; uniform vec3 uCam,uFocus; uniform sampler2D uHTex;\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 q=uFocus-uCam; float tt=clamp(dot(vW-uCam,q)/dot(q,q),0.,1.); float ld=length(vW-uCam-q*tt); float near=max(1.-smoothstep(.9,2.1,ld+tt*tt*1.4),1.-smoothstep(1.2,3.2,length(vW-uCam))); near*=step(tt,.93);
+    s.fragmentShader = 'varying vec3 vW; varying float vL,vF; uniform vec3 uCam,uFocus; uniform sampler2D uHTex;\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 q=uFocus-uCam; float tt=clamp(dot(vW-uCam,q)/dot(q,q),0.,1.); float ld=length(vW-uCam-q*tt); float near=1.-smoothstep(.9,2.1,ld+tt*tt*1.4);
+      #ifdef USE_INSTANCING
+      near=vF*.74;
+      #endif
+      near=max(near,1.-smoothstep(1.2,3.2,length(vW-uCam))); near*=step(tt,.93);
       if(near>.02){ vec2 bp=mod(gl_FragCoord.xy,4.); float bay=fract(dot(floor(bp),vec2(.5,.25))+floor(bp.y*.5)*.125+floor(bp.x*.5)*.0625); if(bay<near*1.15) discard; }
       ${lush ? 'float gg=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(gg)*vec3(1.04,.98,.86),diffuseColor.rgb,.5),diffuseColor.rgb*1.05,vL);' : ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight*=cloudShade(vW.xz);\n#include <opaque_fragment>');
@@ -140,7 +145,7 @@ const waterIsPond = (x, z) => { const i = waterId(x, z); return i > 0 && i < 12;
 const sets = []; const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), VP = new T.Vector3(), VS = new T.Vector3();
 export function build(scene) {
   for (const sp in inst) {
-    const S = SPECIES[sp], list = inst[sp], geo = S.g(); if (!geo.boundingSphere) geo.computeBoundingSphere();
+    const S = SPECIES[sp], list = inst[sp], geo = S.g(); if (!geo.boundingSphere) geo.computeBoundingSphere(); geo.computeBoundingBox(); geo.setAttribute('alt', new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(geo.boundingBox.max.y), 1));
     const small = !S.r && !S.water, big = geo.boundingSphere.radius > 2.6;
     let cap = 0; const cells = new Map(); for (const o of list) { const k = ((o.x + 400) / BK | 0) * 100 + ((o.z + 400) / BK | 0); let l = cells.get(k); if (!l) cells.set(k, l = { x: ((o.x + 400) / BK | 0) * BK - 400 + BK / 2, z: ((o.z + 400) / BK | 0) * BK - 400 + BK / 2, l: [] }); l.l.push(o); EU.set(o.tilt * Math.cos(o.ry), o.ry, o.tilt * Math.sin(o.ry)); o.m = new T.Matrix4().compose(VP.set(o.x, o.y, o.z), QT.setFromEuler(EU), VS.setScalar(o.s)); }
     cap = Math.min(list.length, small ? 1400 : 1600);

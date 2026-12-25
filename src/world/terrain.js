@@ -95,7 +95,7 @@ function carve(x, z, h, i) {
     if (bd > 20) continue;
     const a = r.p[bk - 1], b = r.p[bk], w = lerp(a[3], b[3], bt), lv = lerp(a[2], b[2], bt), d = bd + noise(x * .15, z * .15, 3) * .8;
     const fall = Math.abs(a[2] - b[2]) > 8, bank = lv + .55, bed = lv - 1.5 * smooth(0, -w * .8, d);
-    h = d < 0 ? Math.min(d < -w * .2 || fall ? bed : h, bed + .2) : lerp(bank, h, smooth(RIV_BANK * .3, fall ? 7 : 18, d));
+    h = d < 0 ? (d < -w * .2 || fall ? bed : clamp(h, bed, bed + .2)) : lerp(bank, h, smooth(RIV_BANK * .3, fall ? 7 : 18, d));
     if (d < .6) rb = Math.min(rb, bed);
     if ((d < .9 || d < 4 && h > lv - .1) && WL[i] < lv) { WID[i] = r.id; WL[i] = lv; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); FX[i] = (b[0] - a[0]) / L; FZ[i] = (b[1] - a[1]) / L; }
   }

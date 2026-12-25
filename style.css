@@ -100,3 +100,10 @@ input[type=text],textarea{font:900 calc(24px*var(--ts))/1.1 "Londrina Solid";col
 #tl,#tr,#pr,#bt,#lab{transition:opacity .35s}body.cena :is(#tr,#pr,#bt,#lab,#obj,#fr,.eco){opacity:0!important;pointer-events:none!important}body.cena #tr *{pointer-events:none}
 .tela{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.fol{min-width:0}
 @media (max-height:480px){#lugar{top:27%}}
+
+/* ---- pondo enfeite no chão */
+#por{position:absolute;left:50%;bottom:calc(18px + var(--sab));transform:translateX(-50%);display:flex;gap:9px;z-index:3}#por[hidden]{display:none}#por .op{pointer-events:auto}#por kbd{font-size:calc(14px*var(--ts))}
+body.pondo #pr,body.pondo #bAct,body.pondo #bSing{display:none!important}
+body[data-dev=touch] #por{bottom:calc(200px + var(--sab));flex-wrap:nowrap}body[data-dev=touch] #por .op{padding:9px 12px;min-height:50px}
+.li>.fig{width:74px;height:74px;flex:none;margin:-6px 0}
+@media(max-height:480px){body[data-dev=touch] #por{bottom:calc(14px + var(--sab))}}

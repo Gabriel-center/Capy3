@@ -50,7 +50,7 @@ export const sitting = () => !!sit; export function settle(o) { // { x,y,z,yaw,p
   if (sit || busy()) return; sit = o; o.t = 0; pl.vx = pl.vz = 0; pl.lock = 1e9; block.v++; if (o.x != null) { pl.pos.set(o.x, o.y ?? groundY(o.x, o.z, 1e3), o.z); } if (o.yaw != null) pl.yaw = o.yaw; pl.pose = o.pose || 'sit'; if (o.hold || o.y != null) pl.ride = dt => { pl.capy.pose = o.pose || 'sit'; pl.capy.speed = 0; o.move?.(dt); }; clock.speed = o.fast ?? 14; M.quiet = o.music ? 0 : 1; sfx('chamego', { v: .4 });
   const yy = () => pl.pos.y, a0 = (o.yaw ?? pl.yaw) + (o.cam ?? Math.PI + .55), D = (o.d || 7) * (G.camera.aspect < 1 ? 1.25 : 1); shot({ from: () => { const a = a0 + (Q.reduced ? 0 : Math.sin(o.t * .06) * .55); const x = pl.pos.x + Math.sin(a) * D, z = pl.pos.z + Math.cos(a) * D; return v3(x, Math.max(yy() + (o.h || 2.5), floorAt(x, z) + 1), z); }, look: () => v3(pl.pos.x + Math.sin(pl.yaw) * (o.la ?? 2.4), yy() + (o.ly ?? 1.1), pl.pos.z + Math.cos(pl.yaw) * (o.la ?? 2.4)), t: 1e6, fov: 48, blend: 1.4, hold: true }); ui.hint(L(o.lb || ['Levantar', 'Get up']), stopSit); o.start?.();
 }
-on('sentar', s => settle({ x: s.x, z: s.z, y: s.y, yaw: s.yaw, d: 7.5, tick: null }));
+on('acomoda', o => settle(o)); on('sentar', s => settle({ x: s.x, z: s.z, y: s.y, yaw: s.yaw, d: 7.5, tick: null }));
 on('toque', () => { if (sit && sit.t > .8) stopSit(); });
 // ---- brinquedos do João também servem na mãe
 provide.push(offer => {

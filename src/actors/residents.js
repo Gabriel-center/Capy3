@@ -19,6 +19,7 @@ export const party = { v: 0 }; let chk = 0, here = null, rot = 0; export const b
 export function add(id, m) { const b = baby(id); if (!b) return; if (!m) { const c = new Capy({ look: lookOf(b), baby: true }); G.scene.add(c.root); m = parade.makeMember(b, c); dress(m, id); } m.id = id; m.fix = false; m.st = 'livre'; m.at = rand(0, 2); m.pose = null; m.busy = 0; res.push(m); return m; }
 export function dress(m, id) { const w = S.fam[id]?.wear; if (w || m.capy.wearing) wear(m.capy, w); }
 export function drop(m, keep) { const i = res.indexOf(m); if (i >= 0) res.splice(i, 1); free(m); if (!keep) { G.scene.remove(m.capy.root); m.capy.dispose(); dropShadow(m.sh); } }
+let amigoDe = () => null; export const setAmigo = f => amigoDe = f; export const solta = m => { free(m); m.pose = null; m.y = Math.max(groundY(m.x, m.z, m.y + 1), water(m.x, m.z)); };
 const free = m => { if (m.spot) { m.spot.busy = null; m.spot = null; } m.noP = false; m.fix = false; };
 const cap = () => [11, 18, 28][Q.level] + (party.v ? [5, 8, 12][Q.level] : 0);
 function pickWho(p) { const l = dwellers(p.id).filter(i => !S.line.includes(i)); if (l.length <= cap()) return l; const sc = i => (S.fam[i].wb ? -3 : 0) - (S.fam[i].d >= clock.day - 1 ? 2 : 0) + ((parseInt(i, 36) || i.length * 7) * 13 + rot * 5) % 17 * .3; return l.sort((a, b) => sc(a) - sc(b)).slice(0, cap()); }
@@ -33,8 +34,8 @@ export const sleepy = () => U.uNight.value > .6 && !party.v;
 function decide(m) {
   const p = here, r = Math.random(); free(m); m.at = rand(5, 14); m.pose = null; m.tgt = null; m.still = 'idle'; if (!p) return; const b = m.b, tr = b.tr;
   if (party.v) { m.st = 'festa'; const a = rand(0, 6.28), d = rand(3, 9.5); m.tgt = [party.x + Math.cos(a) * d, party.z + Math.sin(a) * d]; m.at = rand(14, 30); return; }
-  if (sleepy() && tr !== 'cantor' || r < (tr === 'dorminhoco' ? .4 : .08)) { const c = spots.filter(s => !s.busy && s.p === p.id && (s.k === 'dorme')); m.st = 'dorme'; if (c.length && Math.random() < .8) return use(m, pick(c)); const s = drySpot(p, (b.voz * 40) % 6.28, 1.1); if (s) m.tgt = s; m.at = rand(25, 60); return; }
-  const day = spots.filter(s => !s.busy && s.p === p.id && s.k !== 'dorme'); if (day.length && r < .42) return use(m, pick(day)); if (r < .72) { const w = wetSpot(p); if (w) { m.st = 'nada'; m.tgt = w; m.at = rand(10, 24); return; } } if (r < .84) { const o = pick(res); if (o !== m && o.st !== 'dorme' && !o.spot) { m.st = 'brinca'; m.par = o; m.at = rand(6, 11); return; } } m.st = pick(['senta', 'come', 'olha', 'senta']); m.tgt = drySpot(p); m.at = rand(9, 20);
+  if (sleepy() && tr !== 'cantor' || r < (tr === 'dorminhoco' ? .4 : .08)) { const c = spots.filter(s => !s.busy && s.p === p.id && (s.k === 'dorme')); m.st = 'dorme'; if (c.length && Math.random() < .8) return use(m, pick(c)); const am = byId(amigoDe(m.id)); const s = am && am.st === 'dorme' && !am.spot ? [am.x + Math.cos(b.voz * 40) * .95, am.z + Math.sin(b.voz * 40) * .95] : drySpot(p, (b.voz * 40) % 6.28, 1.1); if (s) m.tgt = s; m.at = rand(25, 60); return; }
+  const day = spots.filter(s => !s.busy && s.p === p.id && s.k !== 'dorme'); if (day.length && r < .42) return use(m, pick(day)); if (r < .72) { const w = wetSpot(p); if (w) { m.st = 'nada'; m.tgt = w; m.at = rand(10, 24); return; } } if (r < .84) { const am = amigoDe(m.id), o = am && Math.random() < .7 && byId(am) || pick(res); if (o !== m && !o.hold && o.st !== 'dorme' && !o.spot) { m.st = 'brinca'; m.par = o; m.at = rand(6, 11); return; } } m.st = pick(['senta', 'come', 'olha', 'senta']); m.tgt = drySpot(p); m.at = rand(9, 20);
 }
 function use(m, s) { m.st = 'usa'; m.spot = s; s.busy = m; m.fase = 0; m.at = s.d ? s.d * rand(.8, 1.3) : rand(12, 26); if (s.k === 'dorme' && sleepy()) m.at = 60; m.q = 0; }
 const V = {};

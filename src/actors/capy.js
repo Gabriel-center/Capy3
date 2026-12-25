@@ -24,7 +24,7 @@ function buildKit(P) {
   // corpo
   k.add('body', loft(bodySec(P), 0xffffff, { n: 14 }), { zone: 0, w: bodyW(P), world: true });
   k.add('body', ball(.1, 0xffffff, { d: 0 }).scale(P.bw, P.bh, P.bl).translate(0, .1 * P.bh, -.76 * P.bl), { zone: 0 });
-  for (const s of [1, -1]) { k.add('chest', ball(.2, 0xffffff, { d: 1 }).scale(.55 * P.bw, .85 * P.bh, .95 * P.bl).translate(s * .37 * P.bw, 0, -.02 * P.bl), { zone: 0 }); k.add('body', ball(.24, 0xffffff, { d: 1 }).scale(.5 * P.bw, .95 * P.bh, 1.05 * P.bl).translate(s * .37 * P.bw, -.06 * P.bh, -.4 * P.bl), { zone: 0 }); }
+  for (const s of [1, -1]) { k.add('chest', sph(.3, 0xffffff, 10, 7).scale(.5 * P.bw, .8 * P.bh, .85 * P.bl).translate(s * .345 * P.bw, -.06 * P.bh, -.06 * P.bl), { zone: 0 }); k.add('body', sph(.36, 0xffffff, 10, 7).scale(.5 * P.bw, .85 * P.bh, 1 * P.bl).translate(s * .365 * P.bw, -.1 * P.bh, -.36 * P.bl), { zone: 0 }); }
   for (const [x, y, z, r, l] of [[0, .27, -.14, .9, .24], [.08, .25, -.1, .8, .18], [-.08, .25, -.1, .8, .18]]) k.add('head', cone(.055 * h, l * h, 0xffffff, 4).rotateX(-r).translate(x * h, y * h, z * h), { zone: 3 });
   // cabeça: focinho quadrado e pesado
   const H = [[-.24, 0, .22, .24, 2.4], [-.1, .03, .33, .33, 2.8], [.14, .05, .368, .35, 3], [.38, .045, .345, .325, 3.2], [.62, .045, .318, .275, 3.4], [.82, .04, .3, .262, 3.5], [.92, .035, .26, .225, 3.2], [.955, .03, .17, .15, 2.6]].map(s => [s[0] * h, s[1] * h, s[2] * h, s[3] * h, s[4]]);

@@ -29,6 +29,8 @@ import * as projects from './game/projects.js';
 import * as story from './game/story.js';
 import * as wishes from './game/wishes.js';
 import * as daily from './game/daily.js';
+import * as vida from './game/vida.js';
+import * as enf from './game/enfeites.js';
 import * as play from './game/play.js';
 import { hint } from './game/hints.js';
 import * as interact from './game/interact.js';
@@ -61,7 +63,7 @@ async function boot() {
 }
 const wk = () => { wake(); }; for (const e of ['pointerdown', 'keydown', 'pointerup', 'touchend']) addEventListener(e, wk, { capture: true }); on('tecla', wk);
 let entered = false; function enter(cont) { // põe o mundo de pé a partir do que está salvo
-  clock.day = S.day || 1; clock.h = cont ? S.h : 6.6; if (cont) weather.lock = null; npc.build(); story.applyWorld(false); projects.restore(); play.restoreWorld(); if (S.wearing) wear(pl.capy, S.wearing); if (S.pos) player.place(S.pos[0], S.pos[1], S.pos[2]); else player.place(9.2, 51.5, 2.64); play.restoreLine(); placeWhale(); daily.check(); entered = true;
+  clock.day = S.day || 1; clock.h = cont ? S.h : 6.6; if (cont) weather.lock = null; npc.build(); story.applyWorld(false); projects.restore(); vida.restore(); play.restoreWorld(); if (S.wearing) wear(pl.capy, S.wearing); if (S.pos) player.place(S.pos[0], S.pos[1], S.pos[2]); else player.place(9.2, 51.5, 2.64); play.restoreLine(); placeWhale(); daily.check(); entered = true;
 }
 function toTitle() { G.mode = 'titulo'; pl.capy.root.visible = true; clock.run = false; clock.h = clock.h > 5.5 && clock.h < 8.5 ? clock.h : 6.7; weather.lock = 'sol'; music.setTrack('titulo'); if (P.has('play')) return start(P.get('play') !== 'new'); titleSet(); title(start); }
 function titleSet() { // a família de verdade na margem: quem está no desfile, ou quem mora no lago
@@ -79,10 +81,11 @@ function intro() { cut.scene(async () => { const y = pl.pos.y; pl.pose = 'sleep'
 beforeSave(s => { if (G.mode !== 'jogo') return; s.day = clock.day; s.h = clock.h; if (!cut.busy() && !pl.ride && pl.pos.z < 425) s.pos = [+pl.pos.x.toFixed(1), +pl.pos.z.toFixed(1), +pl.yaw.toFixed(2)]; });
 const keep = () => { if (G.mode === 'jogo') save(true); }; addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); ctx?.suspend?.(); } else { ctx?.resume?.(); last = performance.now(); } }); on('semespaco', () => ui.toast({ t: L(['O navegador não deixou salvar. Baixe o arquivo em Salvamento.', 'The browser wouldn’t save. Download the file under Save data.']), i: 'x', cls: 'rosa', d: 7 }));
 function buttons() {
+  if (enf.keys()) { ui.action(null); return; }
   if (took('pause')) return menus.pause(); if (took('map')) { ui.objShow(); return menus.mapa(); } if (took('album')) return menus.album(); if (took('photo')) return photo.photo(); const free = !cut.busy() && pl.lock <= 0; const b = free ? interact.update() : null; interact.best !== b && 0; ui.action(b); if (took('sing') && free) { play.sing(); } if (took('act') && free) { if (b) b.do === 'cantar' ? play.sing() : b.do(); else if (pl.speed < .5) story.showStep(true); }
 }
 on('retrato', photo.photo); on('obras', () => menus.obras()); on('vestir', () => wardrobe());
-let tagT = 0; const TAGS = []; function tags() { ui.tagBegin(); if (G.mode === 'jogo' && !photo.active() && !menusOpen()) { TAGS.length = 0; for (const m of resid.res) { if (m.lab > 0) m.lab -= G.dt; m.dT = m.lab > 0 ? -m.lab : dist2(m.x, m.z, pl.pos.x, pl.pos.z); if (m.dT < 11 && !cut.busy() || m.lab > 0) TAGS.push(m); } TAGS.sort((a, b) => a.dT - b.dT); for (const m of TAGS.slice(0, 7)) { const d = m.dT; ui.tag(m.x, m.y + (m.sw ? 1.05 : 1.35), m.z, bb.nameOf(m.id), m.lab > 0 ? 1 : clamp((11 - d) / 3), wishes.canGrant(m.id) ? ' <b>♥</b>' : ''); } if (!cut.busy()) for (const m of parade.line) if (m.t < 5) ui.tag(m.x, m.y + 1.35, m.z, bb.nameOf(m.b.id), clamp(5 - m.t)); for (const f of play.extraTags) f(); } ui.tagEnd(); }
+let tagT = 0; const TAGS = []; function tags() { ui.tagBegin(); if (G.mode === 'jogo' && !photo.active() && !menusOpen()) { TAGS.length = 0; for (const m of resid.res) { if (m.lab > 0) m.lab -= G.dt; m.dT = m.lab > 0 ? -m.lab : dist2(m.x, m.z, pl.pos.x, pl.pos.z); if (m.dT < 11 && !cut.busy() || m.lab > 0) TAGS.push(m); } TAGS.sort((a, b) => a.dT - b.dT); for (const m of TAGS.slice(0, 7)) { const d = m.dT; ui.tag(m.x, m.y + (m.sw ? 1.05 : 1.35), m.z, bb.nameOf(m.id), m.lab > 0 ? 1 : clamp((11 - d) / 3), wishes.canGrant(m.id) ? ' <b>♥</b>' : ''); } enf.signs(ui.tag); if (!cut.busy()) for (const m of parade.line) if (m.t < 5) ui.tag(m.x, m.y + 1.35, m.z, bb.nameOf(m.b.id), clamp(5 - m.t)); for (const f of play.extraTags) f(); } ui.tagEnd(); }
 const menusOpen = () => !!ui.top() && !ui.top().o.bare;
 const RT = ['campina', 'mata', 'cerrado', 'pantanal', 'serra', 'lencois', 'farol'];
 function sound(dt) {
@@ -92,14 +95,14 @@ function sound(dt) {
 }
 let bod = []; const others = () => { bod.length = 0; for (const m of resid.res) if (!m.noP) bod.push(m); for (const w of bb.wild) if (!w.busy && !w.float && w.k !== 'moita' && w.k !== 'tronco') bod.push(w.m); for (const o of npc.list) if (!o.hide && !o.ride && !o.noP) bod.push(o); return bod; };
 export function sim(dt) {
-  G.dt = dt; G.t += dt; U.uTime.value += dt; S.stat.tempo += dt; tickJobs(dt); cut.tick(dt); const b = music.beat(); parade.roda.cena = cut.busy(); story.update(dt); player.update(dt); parade.update(dt, b); bb.update(dt); resid.update(dt, b); npc.update(dt, b); critters.update(dt); collect.update(dt); projects.update(dt); wishes.update(dt); play.update(dt);
+  G.dt = dt; G.t += dt; U.uTime.value += dt; S.stat.tempo += dt; tickJobs(dt); cut.tick(dt); const b = music.beat(); parade.roda.cena = cut.busy(); story.update(dt); player.update(dt); parade.update(dt, b); bb.update(dt); resid.update(dt, b); npc.update(dt, b); critters.update(dt); collect.update(dt); projects.update(dt); wishes.update(dt); play.update(dt); vida.update(dt);
   parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (!pl.ride) pl.capy.root.position.copy(pl.pos);
 }
 function fila() { const l = parade.line, c = cam.cam, n = Math.min(l.length, 8); c.fila = l.length; let x = 0, z = 0, k = 0; for (let i = 0; i < n; i++) { const m = l[i]; if (Math.hypot(m.x - pl.pos.x, m.z - pl.pos.z) > 16) continue; x += m.x; z += m.z; k++; } if (k) { c.cx = x / k; c.cz = z / k; } else { c.cx = pl.pos.x; c.cz = pl.pos.z; } }
 function frame(dt, first) {
   input.poll(dt); globalThis.__auto?.(); const paused = G.mode === 'jogo' && menusOpen(); G.paused = paused;
   if (G.mode === 'ded') { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); if (dedic.tick(dt)) { dedic.end(); dedic = null; toTitle(); } F.copy(U.uFocus.value); }
-  else if (G.mode === 'titulo' || first) { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); const b = music.beat(); pl.lock = 9; pl.idle = 12; player.update(dt); parade.update(dt, b); resid.update(dt, b); npc.update(dt, b); critters.update(dt); projects.update(dt); parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (G.mode === 'titulo') titleCam(dt); F.set(U.uFocus.value.x, 7, U.uFocus.value.z); }
+  else if (G.mode === 'titulo' || first) { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); const b = music.beat(); pl.lock = 9; pl.idle = 12; player.update(dt); parade.update(dt, b); resid.update(dt, b); npc.update(dt, b); critters.update(dt); projects.update(dt); enf.update(dt); parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (G.mode === 'titulo') titleCam(dt); F.set(U.uFocus.value.x, 7, U.uFocus.value.z); }
   else if (!paused) { let left = dt; while (left > 1e-4) { const s = Math.min(left, 1 / 30); sim(s); left -= s; } buttons(); photo.tick(dt); fila(); cam.update(dt, pl); F.copy(cam.cam.shot ? cam.cam.shot.cur || pl.pos : pl.pos); if (story.mistAt.v) F.copy(story.mistAt.v); tags(); if ((saveT -= dt) < 0) { saveT = 30; if (!cut.busy()) save(true); } } else { ui.action(null); tags(); }
   if (!paused || first) { sky.update(dt, F, first); rain.update(dt, F); terrainTick(G.camera.position.x, G.camera.position.z); flora.refresh(U.uFocus.value.x, U.uFocus.value.z, G.camera); props.update(dt, S.springs); const k = pl.pos; if (story.mistAt.v) { const s = k.clone(); k.copy(story.mistAt.v); props.updateMist(dt); k.copy(s); } else props.updateMist(dt); fx.update(dt); shadow.update(); } ui.update(dt); sound(dt);
   if (!paused || G.dirty) { G.dirty = false; const off = estorvo(); gfx.render(); for (const r of off) r.visible = true; off.length = 0; }
@@ -109,5 +112,5 @@ const sumiu = []; function estorvo() { const s = cam.cam.shot; if (!s?.cur || G.
 on('tela', () => { G.dirty = true; }); addEventListener('resize', () => { G.dirty = true; });
 function loop(t) { requestAnimationFrame(loop); if (G.manual) return; const dt = Math.min(.1, (t - last) / 1000 || .016); last = t; try { frame(dt); } catch (e) { console.error(e); if (++errs > 60) throw e; } if (G.mode !== 'ded') gfx.adapt(dt); } let errs = 0;
 export const dev = { frame, start, toTitle, enter };
-if (DEV) window.game = { saves: await import('./save.js'), G, U, Q, S: () => S, pl, clock, weather, setWeather: sky.setWeather, sim, frame, cam, parade, bb, resid, npc, story, projects, collect, play, wishes, daily, menus, ui, cut, critters, music, input, terrain, flora, props, gfx, emit, water, player, save, opts, wardrobe, photo, interact };
+if (DEV) window.game = { saves: await import('./save.js'), G, U, Q, S: () => S, pl, clock, weather, setWeather: sky.setWeather, sim, frame, cam, parade, bb, resid, npc, story, projects, collect, play, wishes, daily, vida, enf, menus, ui, cut, critters, music, input, terrain, flora, props, gfx, emit, water, player, save, opts, wardrobe, photo, interact };
 boot().catch(e => { console.error(e); txt.textContent = L(['Algo travou ao abrir. Recarregue a página.', 'Something went wrong. Please reload.']); });

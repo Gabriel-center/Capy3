@@ -15,12 +15,12 @@ import { provide } from '../game/interact.js';
 import { emit, dist2, dampA, damp, rand, pick, after, clamp } from '../util.js';
 import * as fx from '../fx.js';
 import { sfx } from '../audio/sfx.js';
-import { blobShadow } from './shadow.js';
+import { blobShadow, dropShadow } from './shadow.js';
 import { weather } from '../world/sky.js';
 export const npcs = {}; export const list = [];
 const has = (k, n) => (S.fruit[k] || 0) >= n;
 // quem é quem: nome, voz, lugar, quando aparece
-const DEF = {
+export const DEF = {
   capitu: { n: ['Vó Capitu', 'Gran Capitu'], f: 215, at: [12.5, 45.5], cap: ['nuvem', 'focinho'], wear: { body: 'xale' }, r: .8 },
   sindico: { n: ['Síndico', 'The Warden'], f: 330, at: [30, 27], mk: makeQua, on: () => S.flags.quer_sindico || S.flags.sindico, r: .4, sz: 1.5 },
   joao: { n: ['João-de-barro', 'João the Ovenbird'], f: 520, at: [26, 40], mk: () => ave('joao'), on: () => S.flags.sindico, r: .5, perch: 1.15, sz: 1.9 },
@@ -39,16 +39,17 @@ export const nm = k => DEF[k].n; export const vf = k => ({ f: DEF[k].f });
 function make(k) {
   const d = DEF[k], o = npcs[k] = { id: k, d, t: rand(0, 9), r: d.r, fix: true, yaw: 0 }; const home = S.npc[k + '_p'] || (k === 'bento' && S.flags.bento ? [6.5, 47.5] : d.at); const q = fit(home[0], home[1], { pad: d.r + .3, sl: .5 }); o.x = q[0]; o.z = q[1]; o.y = groundY(o.x, o.z, 1e3); o.sh = blobShadow(d.r * 1.1);
   if (d.cap) { const c = o.capy = new Capy({ look: makeLook(d.cap[0], d.cap[1], { seed: 7, size: 1.02, old: 1 }) }); wear(c, d.wear); G.scene.add(c.root); o.vx = o.vz = o.vy = o.sp = 0; o.b = { voz: .1 }; o.idle = 0; }
-  else { const a = o.a = d.mk(); o.g = new T.Group(); a.g.scale.multiplyScalar(d.sz || 1); o.g.add(a.g); G.scene.add(o.g); if (d.perch) { const p = perch(d); p.position.set(o.x, o.y, o.z); p.rotation.y = Math.atan2(-o.x, -o.z); G.scene.add(p); o.py = d.perch; } }
+  else { const a = o.a = d.mk(); o.g = new T.Group(); a.g.scale.multiplyScalar(d.sz || 1); o.g.add(a.g); G.scene.add(o.g); if (d.perch) { const p = perch(d); p.position.set(o.x, o.y, o.z); p.rotation.y = Math.atan2(-o.x, -o.z); G.scene.add(p); o.py = d.perch; o.poste = p; } }
   o.yaw = Math.atan2(-o.x, -o.z); list.push(o); return o;
 }
 import { matSolid } from '../world/flora.js';
 function perch(d) { const w = 0x8a6444; const g = d.stand === 'atelie' ? [cyl(.09, .11, 1.5, w, 6).translate(0, .75, 0), box(1.1, .08, .1, w).translate(0, 1.5, 0), [-2.2, 2.2].map(s => cyl(.08, .1, 2.4, w, 6).translate(s, 1.2, -.9)), limb([-2.2, 2.3, -.9], [2.2, 2.3, -.9], .02, .02, 0xe0cfa0, 3), [0xf6b3a6, 0xf7d06a, 0xb7d79b, 0xa8d4dc, 0xd3b9e0].map((c, i) => box(.5, .75, .04, c, { jit: .05 }).translate(-1.5 + i * .75, 1.88 + Math.abs(i - 2) * .05, -.9)), box(1.2, .6, .7, 0xa67c54).translate(1.8, .3, .2), box(.5, .1, .5, 0xc8372d).translate(1.7, .65, .2)] : [cyl(.09, .12, d.perch, w, 6).translate(0, d.perch / 2, 0), box(.7, .09, .12, w).translate(0, d.perch, 0), cone(.18, .2, 0xb0683c, 6).translate(.25, .08, .2)]; const m = new T.Mesh(join(g.flat(9)), matSolid); m.castShadow = true; return m; }
 export function build() { for (const k in DEF) if (!DEF[k].on || DEF[k].on()) make(k); }
-export function appear(k, x, z) { const o = npcs[k] || make(k); if (x != null) { o.x = x; o.z = z; o.y = groundY(x, z, 1e3); } fx.burst('poeira', o, 10, { s: .8, v: 1.6 }); return o; }
+export function appear(k, x, z) { const o = npcs[k] || make(k); if (x != null) { o.x = x; o.z = z; o.y = groundY(x, z, 1e3); if (o.poste) o.poste.position.set(x, o.y, z); } fx.burst('poeira', o, 10, { s: .8, v: 1.6 }); return o; }
+export function sai(k) { const o = npcs[k]; if (!o) return; fx.burst('poeira', o, 8, { s: .8, v: 1.4 }); G.scene.remove(o.capy ? o.capy.root : o.g); o.capy?.dispose(); if (o.poste) G.scene.remove(o.poste); dropShadow(o.sh); list.splice(list.indexOf(o), 1); delete npcs[k]; }
 export const moveTo = (k, x, z) => { const o = npcs[k]; if (!o) return; o.tgt = [x, z]; };
 let talkTo = null; export const setTalk = f => talkTo = f; export const busyN = { v: null };
-provide.push(offer => { for (const o of list) { if (o.hide || o.tgt) continue; offer(o.x, o.y, o.z, 3.2 + (o.r > .9 ? .6 : 0), { icon: o.ic || 'falar', label: o.lb || ['Falar', 'Talk'], pri: 1.2, h: o.capy ? 2.1 : (o.py || 0) + 1.2, dy: 3.4, do: () => talkTo(o.id, o) }); } });
+provide.push(offer => { for (const o of list) { if (o.hide || o.tgt) continue; offer(o.x, o.y, o.z, 3.2 + (o.r > .9 ? .6 : 0), { icon: o.ic || 'falar', label: o.lb || ['Falar', 'Talk'], pri: 1.2, h: o.capy ? 2.1 : (o.py || 0) + 1.2, dy: 3.4, do: () => o.d.fala ? o.d.fala(o) : talkTo(o.id, o) }); } });
 export function update(dt, beat) {
   for (const o of list) {
     const d = dist2(o.x, o.z, pl.pos.x, pl.pos.z), vis = d < 95 && !o.hide; (o.capy ? o.capy.root : o.g).visible = vis; o.sh.visible = vis && !o.py; if (!vis) continue; o.t += dt; if (o.ride) { o.ride(o, dt); continue; }

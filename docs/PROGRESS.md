@@ -31,3 +31,14 @@ Orçamento por quadro (1280x800): leve 33 a 126 chamadas e 150 a 510 mil triâng
 ## O que não dá para conferir daqui
 - Velocidade num celular de verdade (aqui o desenho é por software).
 - O som com ouvido humano.
+
+## Parado aqui (retomar por este ponto)
+Feito por último: enfeites que o jogador põe onde quiser (`src/game/enfeites.js`, `src/data/enfeites.js`), artes da noite, conversas a dois, mural de pedidos e visitas (`src/game/vida.js`, `src/data/vida.js`), 53 cartas que falam da véspera (`src/data/cartas.js`), chuva visível, dedicatória refeita, Pantanal e Lençóis alagados.
+
+Falta:
+- Rever em tela: conversa com lobo e tuiuiú (animais altos), reencontro e casamento no celular, roupas com as novas ancas, chuva mais densa, pôr enfeite pelo toque e pelo controle, enfeites na água, coral dos sapos.
+- Casa da vó: quando a parede some, a porta fica flutuando. A tentativa de pôr um interior (parede virada do avesso) quebrou a abertura e foi retirada.
+- Cartão de objetivo encosta no botão do mapa a 390 px; retrato em pé corta a mãe; golas de cachecol soltas; filhotes se juntarem na chuva.
+- Medir de novo o custo por quadro (capivara, chuva e enfeites mudaram).
+- Segunda rodada do crítico independente e conserto do que ele achar.
+- Conferir o jogo no ar em gabriel-center.github.io/Capy3.

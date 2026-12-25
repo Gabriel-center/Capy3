@@ -9,7 +9,7 @@ let grass, flowers;
 const HEAD = `attribute vec3 aOff; uniform vec3 uCam,uPlayer; uniform float uTime,uWind,uSize; varying vec3 vCol; varying float vT; varying vec3 vW;`;
 const PLACE = `
  vec2 wp=mod(aOff.xy-uCam.xz+uSize*.5,uSize)-uSize*.5+uCam.xz; vec2 hu=gridUv(wp); vec4 gc=texture2D(uColTex,hu); float lu=texture2D(uLushTex,lushUv(wp)).r;
- float gy=texture2D(uHTex,hu).r; float r=aOff.z; float ed=1.-smoothstep(uSize*.36,uSize*.49,length(wp-uCam.xz));`;
+ float gy=texture2D(uHTex,hu).r; float r=aOff.z; float lc=length(wp-uCam.xz), ed=(1.-smoothstep(uSize*.36,uSize*.49,lc))*(uCam.y-gy<3.2?smoothstep(1.2,5.5,lc)*.75+.25:1.);`;
 const WINDG = `
  float ph=wp.x*.13+wp.y*.09-uTime*1.7; float gust=vnoise(wp*.045-uTime*vec2(.42,.22)); float w=(sin(ph+r*3.)*.35+gust*1.5)*uWind;
  vec2 dp=wp-uPlayer.xz; float pd=length(dp); float push=smoothstep(1.5,.25,pd)*step(abs(uPlayer.y-gy),1.6);`;

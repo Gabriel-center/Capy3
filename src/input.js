@@ -42,14 +42,14 @@ export function bindBtn(b, name) { b.addEventListener('pointerdown', e => { e.pr
 let rep = 0;
 export function poll(dt) {
   let x = 0, y = 0; if (key.KeyA || key.ArrowLeft) x--; if (key.KeyD || key.ArrowRight) x++; if (key.KeyW || key.ArrowUp) y--; if (key.KeyS || key.ArrowDown) y++; const kl = Math.hypot(x, y); if (kl) { x /= kl; y /= kl; if (key.ShiftLeft || key.ShiftRight) { x *= .42; y *= .42; } }
-  if (stickId !== null) { x = vx; y = vy; } let jh = !!key.Space || !!I.btnJump;
+  if (stickId !== null) { x = vx; y = vy; /* polegar quase reto pra frente ou pra trás conta como reto */ const an = Math.atan2(x, Math.abs(y)), aa = Math.abs(an); if (aa < .5) { const k = aa < .14 ? 0 : (aa - .14) / .36 * .5 * Math.sign(an), l = Math.hypot(x, y); x = Math.sin(k) * l; y = Math.cos(k) * l * Math.sign(y); } } let jh = !!key.Space || !!I.btnJump;
   for (const p of navigator.getGamepads?.() || []) {
     if (!p || !p.connected) continue; const a = p.axes, b = p.buttons, dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, px = dz(a[0] || 0), py = dz(a[1] || 0), rx = dz(a[2] || 0), ry = dz(a[3] || 0), dn = i => !!b[i]?.pressed;
     if (px || py || rx || ry || b.some(q => q.pressed)) setDev('pad'); const ed = i => { const v = dn(i), w = padPrev[i]; padPrev[i] = v; return v && !w; };
     const E = Array.from({ length: 17 }, (_, i) => ed(i));
     if (menu) {
       const dir = dn(12) || py < -.5 ? 'up' : dn(13) || py > .5 ? 'down' : dn(14) || px < -.5 ? 'left' : dn(15) || px > .5 ? 'right' : null; rep -= dt; if (dir) { if (rep <= 0 || dir !== I.lastDir) { menu(dir); rep = dir !== I.lastDir ? .34 : .11; } } else rep = 0; I.lastDir = dir;
-      if (Math.abs(ry) > .1) emit('rolar', ry * 900 * dt); const f = menu; if (E[0]) f('ok'); else if (E[1]) f('back'); else if (E[4]) f('prev'); else if (E[5]) f('next'); else if (E[9]) f('back'); continue;
+      if (Math.abs(ry) > .1) emit('rolar', ry * 900 * dt); if (rx || ry) emit('arrasta', rx * 620 * dt, ry * 620 * dt); if (E[2]) emit('botaoX'); const f = menu; if (E[0]) f('ok'); else if (E[1]) f('back'); else if (E[4]) f('prev'); else if (E[5]) f('next'); else if (E[9]) f('back'); continue;
     }
     if (px || py) { x = px; y = py; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } } I.lookX += rx * dt * 2.7 * opt.sens; I.lookY += ry * dt * 1.7 * opt.sens * (opt.inv ? -1 : 1);
     if (E[0]) hit.jump = true; if (dn(0)) jh = true; if (E[2]) hit.act = true; if (E[3] || E[1]) hit.sing = true; if (E[9]) hit.pause = true; if (E[8]) hit.map = true; if (E[12]) hit.album = true; if (E[13]) hit.photo = true; if (E[11]) hit.recenter = true; if (E.some(Boolean)) emit('tecla');

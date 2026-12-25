@@ -59,6 +59,9 @@ Rodada seguinte (depois da quinta crítica):
 - Nado mais fundo com espuma e rastro; brilho do sol na água não vira mais mancha branca; bandeirinhas com fio; poste com colisão.
 - Chão de perto com conchas, pedrinhas, folhas e tufos. Areia dos Lençóis quente, inclusive na sombra.
 - Mapa com neblina de borda macia e nomes que não cortam; título com botões alinhados; retrato aparece revelado ao guardar.
+- Pedido do jogador: câmera reta (sem viés para mostrar o desfile; a mãe fica no meio e empurrar pra frente é ir reto).
+- Pedido do jogador: marcas no mapa (`src/game/marcas.js`): tocar finca uma bandeirinha, até oito, com luz no céu, seta e distância; qualquer lugar conhecido pode ser seguido. Salvo em `S.marcas` e `S.segue`.
+- Pedido do jogador: com a nascente acordada, cantar em qualquer canto da região faz o filhote perdido mais perto responder.
 - Custo por quadro continua cerca de 10% menor que antes do polimento (qualidade leve, desenho por software).
 
 Falta:

@@ -29,7 +29,7 @@ import { dismissAll } from './wishes.js';
 import { bicho } from '../actors/animals.js';
 import { blobShadow } from '../actors/shadow.js';
 import { plant, dirty, matSolid } from '../world/flora.js';
-import { height, water, LAKE, LIGHTHOUSE, ISLE } from '../world/terrain.js';
+import { height, water, biome, REG, LAKE, LIGHTHOUSE, ISLE } from '../world/terrain.js';
 import { clock, isNight, shootingStar, viewBoost, weather } from '../world/sky.js';
 import { clearHits, I, buzz } from '../input.js';
 import { on, emit, after, tween, rand, pick, dist2, damp, dampA, clamp, TAU, strHash, easeInOut } from '../util.js';
@@ -37,11 +37,19 @@ import { steer, rest, anim, hop } from '../actors/move.js';
 import { ball, tor } from '../geo.js';
 // ---- cantar
 let sc = 0; export const singRange = () => (pl.can.longe ? 95 : 50) * (bb.inParade('cantor') ? 1.35 : 1);
+// nascente acordada: a voz da mãe corre a região inteira e o filhote perdido mais perto sempre responde
+function longe() {
+  const p = pl.pos; let r = biome(p.x, p.z); if (!(r < 6)) { let bd = 9; REG.forEach((q, i) => { const d = dist2(q.x, q.z, p.x, p.z) / q.r; if (d < bd) { bd = d; r = i; } }); } if (!S.springs.includes(REG[r].id)) return false;
+  const agora = b => !(b.s === 'noite' && !isNight()) && !(b.s === 'chuva' && weather.rain < .4), w = bb.nearest(p.x, p.z, b => b.r === r && agora(b)) || bb.nearest(p.x, p.z, agora);
+  if (!w) { const o = bb.nearest(p.x, p.z); if (o) after(1.4, () => ui.toast(o.b.s === 'noite' ? { t: L(['Um bocejo bem longe. Esse só aparece de noite', 'A yawn, far away. That one only comes out at night']), i: 'lua' } : { t: L(['Um espirro bem longe. Esse só aparece na chuva', 'A sneeze, far away. That one only comes out in the rain']), i: 'agua' })); return false; }
+  const an = Math.atan2(w.x - p.x, w.z - p.z), sx = Math.sin(an), sz = Math.cos(an), k = Math.min(9, w.d); after(1.5 + Math.min(1, w.d * .003), () => { if (!bb.active(w.b)) return; const y = pl.pos.y + 1; sfx('filhote', { b: w.b, at: { x: pl.pos.x + sx * k, y, z: pl.pos.z + sz * k }, k: 'responde', v: 1.15 }); emit('choro', { x: w.x, y: groundY(w.x, w.z, 1e3), z: w.z, d: w.d, v: 2, perto: 1 }); });
+  for (let i = 0; i < 9; i++) after(1.5 + i * .1, () => fx.puff('nota', pl.pos.x + sx * (10 - i), pl.pos.y + 1.5 + Math.sin(i) * .3, pl.pos.z + sz * (10 - i), { vx: -sx * 1.4, vz: -sz * 1.4, vy: .3, sway: .5, d: 1.5, s: .36, col: 0xffe08a })); return true;
+}
 export function sing() {
   if (sc > 0 || busy() || pl.ride) return; sc = 1.5; pl.capy.sing = 1.3; sfx('canto'); emit('cantou'); const R = singRange(); fx.ring({ x: pl.pos.x, y: pl.pos.y + .2, z: pl.pos.z }, 5, { col: 0xffe9a0, a: .6 }); after(.25, () => fx.ring({ x: pl.pos.x, y: pl.pos.y + .2, z: pl.pos.z }, 8, { col: 0xffe9a0, a: .4 }));
   for (let i = 0; i < 5; i++) after(i * .17, () => fx.puff('nota', pl.pos.x + Math.sin(pl.yaw) * 1.1, pl.pos.y + 1.8, pl.pos.z + Math.cos(pl.yaw) * 1.1, { vx: Math.sin(pl.yaw) * 1.2 + rand(-.6, .6), vz: Math.cos(pl.yaw) * 1.2 + rand(-.6, .6), vy: 1.1, sway: .7, d: 1.7, s: .42, col: pick([0xffd24a, 0x7fd0e8, 0xff9db8, 0x9fe08a]) }));
   parade.line.forEach((m, k) => after(.5 + k * .13, () => { m.capy.sing = 1; if (k < 5) sfx('filhote', { b: m.b, at: m, k: 'canta', v: .5 }); if (k % 2 === 0) fx.puff('nota', m.x, m.y + 1.2, m.z, { vy: .8, sway: .6, d: 1.4, s: .3, col: 0xffd24a }); }));
-  bb.heard(R); guide(); for (const m of resid.res) if (dist2(m.x, m.z, pl.pos.x, pl.pos.z) < 12 && m.st !== 'dorme' && !m.spot && Math.random() < .5) after(rand(.6, 1.2), () => { m.capy.sing = .8; m.capy.feel('feliz', 1.5); });
+  const ouviu = bb.heard(R), lng = !ouviu && longe(); guide(); for (const m of resid.res) if (dist2(m.x, m.z, pl.pos.x, pl.pos.z) < 12 && m.st !== 'dorme' && !m.spot && Math.random() < .5) after(rand(.6, 1.2), () => { m.capy.sing = .8; m.capy.feel('feliz', 1.5); });
   const j = npcs.juca; if (j && S.npc.juca && !S.npc.juca_ok && dist2(j.x, j.z, pl.pos.x, pl.pos.z) < 9) after(1.6, () => scene(async () => { const f = side(j, 6, 1.8, j.yaw + .5); shot({ from: f, look: v3(j.x, j.y + .5, j.z), t: 9, fov: 42, blend: .8, hold: true }); await wait(.6); for (let i = 0; i < 6; i++) after(i * .35, () => fx.puff('zzz', j.x + rand(-.3, .3), j.y + 1.2, j.z, { vy: .6, sway: .6, d: 2.2, s: .45 })); await ui.say(nm('juca'), ['Que voz boa… lembra… minha mãe… ela também… tinha… dentes…', 'What a lovely voice… just like… my mother… she also… had… teeth…'], vf('juca')); S.npc.juca_ok = 1; await ui.say(nm('juca'), ['Pode levar o Chico… ele tá ali atrás… eu gosto dele… mas gosto mais… de dormir…', 'You can take Chico… he’s just over there… I do like him… but I like… sleeping… more…'], vf('juca')); save(true); showStep(); }));
 }
 // ---- sentar e deixar o tempo passar

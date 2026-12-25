@@ -30,6 +30,7 @@ import * as projects from './game/projects.js';
 import * as story from './game/story.js';
 import * as wishes from './game/wishes.js';
 import * as daily from './game/daily.js';
+import * as marcas from './game/marcas.js';
 import * as vida from './game/vida.js';
 import * as enf from './game/enfeites.js';
 import * as play from './game/play.js';
@@ -86,7 +87,7 @@ function buttons() {
   if (took('pause')) return menus.pause(); if (took('map')) { ui.objShow(); return menus.mapa(); } if (took('album')) return menus.album(); if (took('photo')) return photo.photo(); const free = !cut.busy() && pl.lock <= 0; const b = free ? interact.update() : null; interact.best !== b && 0; ui.action(b); if (took('sing') && free) { play.sing(); } if (took('act') && free) { if (b) b.do === 'cantar' ? play.sing() : b.do(); else if (pl.speed < .5) story.showStep(true); }
 }
 on('retrato', photo.photo); on('obras', () => menus.obras()); on('vestir', () => wardrobe());
-let tagT = 0; const TAGS = []; function tags() { ui.tagBegin(); if (G.mode === 'jogo' && !photo.active() && !menusOpen()) { TAGS.length = 0; for (const m of resid.res) { if (m.lab > 0) m.lab -= G.dt; m.dT = m.lab > 0 ? -m.lab : dist2(m.x, m.z, pl.pos.x, pl.pos.z); if (m.dT < 11 && !cut.busy() || m.lab > 0) TAGS.push(m); } TAGS.sort((a, b) => a.dT - b.dT); for (const m of TAGS.slice(0, 7)) { const d = m.dT; ui.tag(m.x, m.y + (m.sw ? 1.05 : 1.35), m.z, bb.nameOf(m.id), m.lab > 0 ? 1 : clamp((11 - d) / 3), wishes.canGrant(m.id) ? ' <b>♥</b>' : ''); } enf.signs(ui.tag); if (!cut.busy()) for (const m of parade.line) if (m.t < 5) ui.tag(m.x, m.y + 1.35, m.z, bb.nameOf(m.b.id), clamp(5 - m.t)); for (const f of play.extraTags) f(); } ui.tagEnd(); const at = G.mode === 'jogo' && !cut.busy() && !photo.active() && !menusOpen() && Object.keys(S.fam).length < 3 ? story.step()?.p : null; ui.alvo(at && dist2(at.x, at.z, pl.pos.x, pl.pos.z) > 3 ? at : null, at ? groundY(at.x, at.z, 1e3) + 2.3 : 0); }
+let tagT = 0; const TAGS = []; function tags() { ui.tagBegin(); if (G.mode === 'jogo' && !photo.active() && !menusOpen()) { TAGS.length = 0; for (const m of resid.res) { if (m.lab > 0) m.lab -= G.dt; m.dT = m.lab > 0 ? -m.lab : dist2(m.x, m.z, pl.pos.x, pl.pos.z); if (m.dT < 11 && !cut.busy() || m.lab > 0) TAGS.push(m); } TAGS.sort((a, b) => a.dT - b.dT); for (const m of TAGS.slice(0, 7)) { const d = m.dT; ui.tag(m.x, m.y + (m.sw ? 1.05 : 1.35), m.z, bb.nameOf(m.id), m.lab > 0 ? 1 : clamp((11 - d) / 3), wishes.canGrant(m.id) ? ' <b>♥</b>' : ''); } enf.signs(ui.tag); if (!cut.busy()) for (const m of parade.line) if (m.t < 5) ui.tag(m.x, m.y + 1.35, m.z, bb.nameOf(m.b.id), clamp(5 - m.t)); for (const f of play.extraTags) f(); } ui.tagEnd(); { const m = G.mode === 'jogo' && !cut.busy() && !photo.active() && !menusOpen() && S.segue; ui.rumo(m || null, m ? Math.max(terrain.height(m.x, m.z), terrain.water(m.x, m.z)) + 3.4 : 0, m ? marcas.corDe(m)[0] : ''); } const at = G.mode === 'jogo' && !cut.busy() && !photo.active() && !menusOpen() && Object.keys(S.fam).length < 3 ? story.step()?.p : null; ui.alvo(at && dist2(at.x, at.z, pl.pos.x, pl.pos.z) > 3 ? at : null, at ? groundY(at.x, at.z, 1e3) + 2.3 : 0); }
 const menusOpen = () => !!ui.top() && !ui.top().o.bare;
 const RT = ['campina', 'mata', 'cerrado', 'pantanal', 'serra', 'lencois', 'farol'];
 function sound(dt) {
@@ -97,7 +98,7 @@ function sound(dt) {
 let bod = []; const others = () => { bod.length = 0; for (const m of resid.res) if (!m.noP) bod.push(m); for (const w of bb.wild) if (!w.busy && !w.float && w.k !== 'moita' && w.k !== 'tronco') bod.push(w.m); for (const o of npc.list) if (!o.hide && !o.ride && !o.noP) bod.push(o); return bod; };
 // cada sistema anda por si: se um tropeçar, o resto do jogo segue desenhando e tocando
 const caiu = {}; function segura(n, f, a, b) { try { return f(a, b); } catch (e) { const k = n + e.message; if (!(caiu[k] = (caiu[k] || 0) + 1, caiu[k] > 1)) console.error(n, e); } }
-const PARTES = [['agenda', tickJobs], ['cena', cut.tick], ['historia', story.update], ['mae', player.update], ['fila', parade.update], ['filhotes', bb.update], ['moradores', resid.update], ['vizinhos', npc.update], ['bichos', critters.update], ['coleta', collect.update], ['obras', projects.update], ['desejos', wishes.update], ['brincar', play.update], ['vida', vida.update]];
+const PARTES = [['agenda', tickJobs], ['cena', cut.tick], ['historia', story.update], ['mae', player.update], ['fila', parade.update], ['filhotes', bb.update], ['moradores', resid.update], ['vizinhos', npc.update], ['bichos', critters.update], ['coleta', collect.update], ['obras', projects.update], ['desejos', wishes.update], ['brincar', play.update], ['vida', vida.update], ['marcas', marcas.update]];
 export function sim(dt) {
   G.dt = dt; G.t += dt; U.uTime.value += dt; S.stat.tempo += dt; const b = music.beat(); parade.roda.cena = cut.busy();
   for (const [n, f] of PARTES) segura(n, f, dt, b);

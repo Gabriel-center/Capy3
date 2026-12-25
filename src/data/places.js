@@ -24,7 +24,7 @@ export const PLACES = {
   cach_serra: { n: ['Cachoeira do Perdão', 'Pardon Falls'], r: 4, p: [-28, -192], t: ['Fala tão alto que você perdoa qualquer coisa só pra ela parar.', 'It talks so loudly you’d forgive anything just to make it stop.'] },
   nasc_serra: { n: ['Nascente da Serra', 'Highland Spring'], r: 4, p: [-40, -294], s: 4 },
   duna_alta: { n: ['Duna Que Anda', 'The Walking Dune'], r: 5, p: [150, 246], t: ['Ontem ela estava ali. Amanhã, quem sabe, Portugal.', 'Yesterday it was over there. Tomorrow, who knows, Portugal.'] },
-  mar: { n: ['Beira do Mundo', 'Edge of the World'], r: 5, p: [176, 372], t: ['O mar só vem até aqui por educação.', 'The sea only stops here out of politeness.'] },
+  mar: { n: ['Beira do Mundo', 'Edge of the World'], r: 5, p: [176, 364], t: ['O mar só vem até aqui por educação.', 'The sea only stops here out of politeness.'] },
   nasc_lencois: { n: ['Nascente dos Lençóis', 'Dune Spring'], r: 5, p: [232, 306], s: 5 },
   farol: { n: ['Farol da Espera', 'Waiting Lighthouse'], r: 5, p: [96, 366], t: ['Ele não ilumina o mar. Ilumina quem volta.', 'It doesn’t light the sea. It lights whoever is coming back.'] },
   ilha: { n: ['Ilha do Bento', 'Bento’s Island'], r: 6, p: [112, 463], t: ['Pequena pra dois. Do tamanho certo pra esperar.', 'Small for two. The right size for waiting.'] },

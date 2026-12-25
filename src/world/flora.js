@@ -35,9 +35,9 @@ const mk = lush => {
       #endif
       near=max(near,1.-smoothstep(1.2,3.2,length(vW-uCam))); near=mix(near,smoothstep(.1,.35,near),uCena); near*=step(tt,mix(.93,.68,uCena));
       #ifdef USE_INSTANCING
-      near=max(near,vP);
+      if(uPalK.x>.01) near=max(mix(near,step(.3,near),uPalK.x),vP);
       #else
-      if(uPalK.x>.01) near=max(near,palco(vW.xz,uCam.xz,vW.y<uPalK.y+1.6?2.:.6,.45,.5));
+      if(uPalK.x>.01&&vW.y>uPalK.y+.12) near=max(near,palco(vW.xz,uCam.xz,vW.y<uPalK.y+1.6?2.:.6,.45,.5));
       #endif
       if(near>.02){ vec2 bp=mod(gl_FragCoord.xy,4.); float bay=fract(dot(floor(bp),vec2(.5,.25))+floor(bp.y*.5)*.125+floor(bp.x*.5)*.0625); if(bay<near*1.15) discard; }
       ${lush ? 'float gg=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(gg)*vec3(1.04,.98,.86),diffuseColor.rgb,.5),diffuseColor.rgb*1.05,vL);' : ''}`)

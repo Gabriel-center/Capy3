@@ -76,3 +76,11 @@ Falta:
 - Nascente: começa coladinho no coro e se afasta; letra sobre uma sombra macia. Casamento em pé: o casal aparece de cima da roda.
 - Chegada em casa: o filhote boia olhando para nós 2,4 s antes de sair nadando.
 - HUD: o cesto mostra só a fruta que mudou; aviso e nome de lugar não se empilham; no celular deitado o aviso não cobre o objetivo e o mapa ocupa a tela toda.
+
+### Sétima rodada do crítico
+- Lagoas dos Lençóis e do Pantanal que acabavam em linha reta na areia ganharam margem (cordão de areia no `bake` de `terrain.js`).
+- Encontro: a mãe e o filhote sempre no mesmo degrau (procura o lugar mais plano em volta), e a câmera mira onde eles estão de fato.
+- Bento: filhote solto não fica mais entre a lente e a conversa; no reencontro e nos votos a mãe assiste de lado, não entre os dois narizes. Nome de lugar espera a cena acabar.
+- Farol: família sempre no quadro e a letra no céu. Letra só com contorno, sem mancha.
+- Seguidor colado na lente some em vez de tapar a mãe; nomes não se empilham; a barraca da Beira do Mundo saiu do mar; álbum com sombrinha enquanto a foto chega.
+- Ipê, Maresia e Siri conferidos: aparecem quando a história permite.

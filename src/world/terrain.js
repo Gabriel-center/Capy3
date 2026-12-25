@@ -134,6 +134,9 @@ export async function bake(progress) {
     }
     if (j % 60 === 0) { progress?.(.05 + j / NZ * .45); await 0; if (j % 120 === 0) await new Promise(r => setTimeout(r)); }
   }
+  // margem: onde uma lagoa ia acabar em linha reta sobre chão mais baixo, sobe um cordão de areia e a água ganha praia
+  { const vaza = []; for (let j = 5; j < NZ - 5; j++) for (let i = 5; i < NX - 5; i++) { const k = j * NX + i, id = WID[k]; if (id !== PANT && id !== LENC || H[k] > WL[k]) continue; for (const o of [1, -1, NX, -NX]) { const q = k + o; if (WID[q] !== id && !(WID[q] >= 12 && WID[q] < 16) && H[q] < WL[k] + .3 && WL[q] < WL[k] - .3) { vaza.push(i + (o === 1 ? .5 : o === -1 ? -.5 : 0), j + (o === NX ? .5 : o === -NX ? -.5 : 0), WL[k]); break; } } }
+    for (let n = 0; n < vaza.length; n += 3) { const ci = vaza[n], cj = vaza[n + 1], wl = vaza[n + 2]; for (let j = Math.ceil(cj - 5); j <= cj + 5; j++) for (let i = Math.ceil(ci - 5); i <= ci + 5; i++) { const q = j * NX + i, d = Math.hypot(i - ci, j - cj) * CELL; if (WID[q] >= 12 && WID[q] < 16) continue; const y = wl + .75 + noise(i * .3, j * .3, 41) * .3 - (d < 3 ? d * d * .06 : .54 + (d - 3) * .4); if (y > H[q]) H[q] = y; } } }
   // trilhas
   for (const p of PATHS) for (let q = 1; q < p.length; q++) {
     const a = p[q - 1], b = p[q], i0 = ((Math.min(a[0], b[0]) - 5 - X0) / CELL) | 0, i1 = ((Math.max(a[0], b[0]) + 5 - X0) / CELL) | 0, j0 = ((Math.min(a[1], b[1]) - 5 - Z0) / CELL) | 0, j1 = ((Math.max(a[1], b[1]) + 5 - Z0) / CELL) | 0;

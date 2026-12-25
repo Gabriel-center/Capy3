@@ -60,4 +60,4 @@ export function separate(extra) {
   }
   for (const a of L) if (!a.fix) pushOut(a, .3, a.y);
 }
-export function sync(m, dt) { const c = m.capy; c.root.position.set(m.x, m.y, m.z); c.root.rotation.y = m.yaw; c.groundPitch = 0; if (m.sh) { m.sh.visible = !m.sw && c.root.visible; const g = groundY(m.x, m.z, m.y + .3); m.sh.position.set(m.x, g + .05, m.z); } c.update(dt); }
+export function sync(m, dt) { const c = m.capy; { const C = G.camera.position, r = c.root, X = pl.pos.x - C.x, Z = pl.pos.z - C.z, D = Math.hypot(X, Z), dx = m.x - C.x, dz = m.z - C.z, t = (dx * X + dz * Z) / (D || 1), d = Math.hypot(dx, dz, m.y + .6 - C.y), perto = D > 3 && t < D - 1.8 && Math.abs(dx * Z - dz * X) / (D || 1) < 1.1 && !document.body.classList.contains('cena'); if (perto && d < 3.1) { if (r.visible) { r.visible = false; m.sumiu = true; } } else if (m.sumiu && (!perto || d > 3.7)) { r.visible = true; m.sumiu = false; } } c.root.position.set(m.x, m.y, m.z); c.root.rotation.y = m.yaw; c.groundPitch = 0; if (m.sh) { m.sh.visible = !m.sw && c.root.visible; const g = groundY(m.x, m.z, m.y + .3); m.sh.position.set(m.x, g + .05, m.z); } c.update(dt); }

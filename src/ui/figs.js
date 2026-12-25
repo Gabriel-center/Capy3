@@ -31,8 +31,9 @@ const nome = (k, id, sil) => k + ':' + (typeof id === 'string' ? id : JSON.strin
 // o retrato é lido da placa sem parar o jogo: a figurinha aparece um instante depois
 async function run(k, id, sil) { const key = nome(k, id, sil); if (cache.has(key)) return cache.get(key); let u = ''; try { u = await (k === 'bicho' ? MAKE.bicho(F.bicho[id], sil) : MAKE[k](id, sil)); } catch (e) { console.warn('fig', key, e); } if (cache.size > 260) { const v = cache.keys().next().value; larga(v); } cache.set(key, u); return u; }
 const larga = k => { const u = cache.get(k); if (u?.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 3e4); cache.delete(k); };
-export function fig(k, id, sil) { const im = new Image(); im.className = 'fig'; im.alt = ''; const key = nome(k, id, sil); if (cache.has(key)) im.src = cache.get(key); else queue.push([im, k, id, sil]); return im; }
-let andando = 0; export function pump() { while (queue.length && andando < 2) { const [im, k, id, sil] = queue.shift(); if (!im.isConnected) continue; andando++; run(k, id, sil).then(u => { if (u) im.src = u; }).finally(() => { andando--; }); break; } }
+export function fig(k, id, sil) { const im = new Image(); im.className = 'fig'; im.alt = ''; const key = nome(k, id, sil); if (cache.has(key)) im.src = cache.get(key); else { im.src = VAZIO; im.classList.add('vem'); queue.push([im, k, id, sil]); } return im; }
+const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // até a foto ficar pronta, uma sombrinha redonda no lugar
+let andando = 0; export function pump() { while (queue.length && andando < 2) { const [im, k, id, sil] = queue.shift(); if (!im.isConnected) continue; andando++; run(k, id, sil).then(u => { if (u) im.src = u; im.classList.remove('vem'); }).finally(() => { andando--; }); break; } }
 // primeira foto tirada atrás da tela de carregar, para a câmera já estar pronta
 export const aquece = () => Promise.all([run('roupa', 'margarida'), run('bebe', 'pipoca')]);
 export const dropFig = p => { for (const k of cache.keys()) if (k.startsWith(p)) larga(k); };

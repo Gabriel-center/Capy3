@@ -59,11 +59,11 @@ export function sfx(n, o = {}) {
   }
 }
 // ---- ambiente: camadas contínuas + bichos de fundo
-let amb = null; const lvl = { vento: 0, agua: 0, mar: 0, chuva: 0, mata: 0 }; export const ambT = { vento: .2, agua: 0, mar: 0, chuva: 0, noite: 0, bio: 0 }; let bt = 2, gt = 0, ft = 1;
+let amb = null, at0 = 0; const lvl = { vento: 0, agua: 0, mar: 0, chuva: 0, mata: 0 }; export const ambT = { vento: .2, agua: 0, mar: 0, chuva: 0, noite: 0, bio: 0 }; let bt = 2, gt = 0, ft = 1;
 function layer(f, type, q, rate) { const n = ctx.createBufferSource(), k = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = get('ruido')[0].buf; n.loop = true; n.playbackRate.value = rate; k.type = type; k.frequency.value = f; k.Q.value = q; g.gain.value = 0; n.connect(k).connect(g).connect(bus.amb); n.start(0, Math.random() * 2); return { g, k }; }
 export function ambience(dt) {
-  if (!ctx || !get('ruido')) return; amb ||= { vento: layer(420, 'bandpass', .6, .7), agua: layer(1100, 'bandpass', .5, 1), agua2: layer(2600, 'bandpass', .8, 1.3), mar: layer(380, 'lowpass', .4, .6), chuva: layer(3200, 'highpass', .3, 1.2) }; const t = now(), T = ambT;
-  const set = (k, v) => amb[k].g.gain.setTargetAtTime(v, t, .35); set('vento', T.vento * (.05 + .035 * Math.sin(t * .31) + .02 * Math.sin(t * .83))); amb.vento.k.frequency.setTargetAtTime(380 + 160 * Math.sin(t * .23), t, .5); set('agua', T.agua * .15); set('agua2', T.agua * .05); set('mar', T.mar * (.16 + .13 * Math.sin(t * .62))); set('chuva', T.chuva * .13);
+  if (!ctx || !get('ruido')) return; amb ||= { vento: layer(420, 'bandpass', .6, .7), agua: layer(1100, 'bandpass', .5, 1), agua2: layer(2600, 'bandpass', .8, 1.3), mar: layer(380, 'lowpass', .4, .6), chuva: layer(3200, 'highpass', .3, 1.2) }; const t = now(), T = ambT; at0 -= dt; if (at0 < 0) { at0 = .12;
+  const set = (k, v) => amb[k].g.gain.setTargetAtTime(v, t, .35); set('vento', T.vento * (.05 + .035 * Math.sin(t * .31) + .02 * Math.sin(t * .83))); amb.vento.k.frequency.setTargetAtTime(380 + 160 * Math.sin(t * .23), t, .5); set('agua', T.agua * .15); set('agua2', T.agua * .05); set('mar', T.mar * (.16 + .13 * Math.sin(t * .62))); set('chuva', T.chuva * .13); }
   if ((bt -= dt) < 0 && T.chuva < .4) { const pan = rand(-.9, .9), v = rand(.3, 1) * .06; if (T.noite < .5) { bt = rand(.8, 4.2) / (T.bio === 1 ? 2 : 1); bird(T.bio, pan, v); } else { bt = rand(1.4, 6); if (Math.random() < .3) { tone(0, 420, 330, .32, v * .8, { pan, rev: .6 }); tone(.5, 420, 320, .5, v * .8, { pan, rev: .6 }); } } }
   if (T.noite > .4 && (gt -= dt) < 0) { gt = rand(.35, .8); const pan = rand(-.8, .8); if (Math.random() < .75) for (let i = 0; i < 3; i++) tone(i * .055, 4300, 4250, .035, .014 * T.noite, { pan, rev: .05 }); else if (T.agua > .1 || T.bio === 3) { const f = rand(160, 420); for (let i = 0; i < 3; i++) tone(i * .13, f, f * 1.25, .09, .035, { type: 'triangle', pan, rev: .3 }); } }
 }

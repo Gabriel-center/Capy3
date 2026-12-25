@@ -1,5 +1,5 @@
 // A trilha. Uma melodia-mãe, a Cantiga, e um arranjo para cada canto do mapa. As camadas entram e saem com o que está acontecendo.
-import { ctx, note, now, ready, vol, duck } from './synth.js';
+import { ctx, note, now, ready, vol, duck, calaFuturo } from './synth.js';
 import { harmony } from './harmony.js';
 import { clamp, emit } from '../util.js';
 const MAJ = [0, 2, 4, 5, 7, 9, 11], PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -56,15 +56,16 @@ const voicing = (c, lo = 52) => { const o = [...new Set(c.q.map(i => { let n = c
 // ---- maestro
 export const M = { cur: null, next: null, bar: 0, step: 0, t: 0, int: 0, tInt: 0, parade: 0, fam: 0, night: 0, quiet: 0, on: false, vary: 0 };
 let X = { v: [], c: null, on: n => M.int >= n && M.night < .7 };
-export function setTrack(n, hard) { if (M.want === n && !hard) return; M.want = n; if (hard || !M.cur) { M.cur = null; M.t = 0; } }
+export function setTrack(n, hard) { if (M.want === n && !hard) return; M.want = n; if (hard || !M.cur) { if (hard) calaFuturo(); M.cur = null; M.t = 0; } }
 export const beat = () => { if (!ctx || !M.cur) return performance.now() / 1000 * 1.7 % 64; const tr = TR[M.cur]; const spb = 60 / tr.bpm; return Math.max(0, (M.bar * tr.beats * 1 + M.step / 4) - (M.t - now()) / spb); };
 export const spb = () => M.cur ? 60 / TR[M.cur].bpm : .6;
 function begin(n) { M.cur = n; M.bar = 0; M.step = 0; const tr = TR[n]; harmony.key = tr.key; M.t = Math.max(M.t, now() + .12); M.blk = 0; M.bb = 0; emit('faixa', n); }
+const FOLGA = .8;   // a música vai marcada quase um segundo à frente: um quadro lento não abre buraco
 export function update(dt) {
   if (!ctx || !ready || ctx.state !== 'running') return; M.int += (M.tInt - M.int) * Math.min(1, dt * .8);
   if (!M.cur) { if (M.want) { if (M.t < now()) M.t = now() + .15; begin(M.want); } else return; }
-  if (M.t < now() - .4) M.t = now() + .05; let guard = 0;
-  while (M.cur && M.t < now() + .22 && guard++ < 64) {
+  if (M.t < now() - .02) M.t = now() + .08; let guard = 0;   // engasgou? retoma no tempo, sem despejar as notas atrasadas
+  while (M.cur && M.t < now() + FOLGA && guard++ < 64) {
     let tr = TR[M.cur]; const steps = tr.beats * 4, s = M.step;
     if (s === 0) { // troca de faixa em respiro de compasso
       if (M.want !== M.cur && (M.bb % 2 === 0 || !M.want)) { if (!M.want) { M.cur = null; M.t = 0; return; } note('sino', harmony.pick(7), M.t, .05, 2, { rev: .8 }); begin(M.want); tr = TR[M.cur]; M.t += .05; }

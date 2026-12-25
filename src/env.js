@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.js';
 export const U = {
   uTime: { value: 0 }, uWind: { value: .5 }, uPlayer: { value: new T.Vector3() }, uCam: { value: new T.Vector3() },
-  uFocus: { value: new T.Vector3() }, uHTex: { value: null }, uColTex: { value: null }, uLushTex: { value: null },
+  uFocus: { value: new T.Vector3() }, uCena: { value: 0 }, uHTex: { value: null }, uColTex: { value: null }, uLushTex: { value: null },
   uGrid: { value: new T.Vector4() }, uCloud: { value: .5 }, uWet: { value: 0 }, uFar: { value: 200 },
   uSunDir: { value: new T.Vector3(.4, .8, .3) }, uSunCol: { value: new T.Color(1, .95, .85) }, uSkyTop: { value: new T.Color(.25, .55, .9) },
   uSkyHor: { value: new T.Color(.8, .9, 1) }, uSunVis: { value: 1 }, uNight: { value: 0 }, uAmb: { value: new T.Color(.6, .7, .8) },

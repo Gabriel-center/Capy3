@@ -25,12 +25,14 @@ const mk = lush => {
       wq=instanceMatrix*wq;
       #endif
       vW=(modelMatrix*wq).xyz;`);
-    s.fragmentShader = 'varying vec3 vW; varying float vL,vF; uniform vec3 uCam,uFocus; uniform sampler2D uHTex;\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = 'varying vec3 vW; varying float vL,vF; uniform vec3 uCam,uFocus; uniform float uCena; uniform sampler2D uHTex;\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=uFocus-uCam; float tt=clamp(dot(vW-uCam,q)/dot(q,q),0.,1.); float ld=length(vW-uCam-q*tt); float near=1.-smoothstep(.9,2.1,ld+tt*tt*1.4);
       #ifdef USE_INSTANCING
-      near=vF*.74;
+      near=vF*mix(.74,1.,uCena);
+      #else
+      near=smoothstep(.12,.55,near);
       #endif
-      near=max(near,1.-smoothstep(1.2,3.2,length(vW-uCam))); near*=step(tt,.93);
+      near=max(near,1.-smoothstep(1.2,3.2,length(vW-uCam))); near=mix(near,smoothstep(.1,.35,near),uCena); near*=step(tt,mix(.93,.68,uCena));
       if(near>.02){ vec2 bp=mod(gl_FragCoord.xy,4.); float bay=fract(dot(floor(bp),vec2(.5,.25))+floor(bp.y*.5)*.125+floor(bp.x*.5)*.0625); if(bay<near*1.15) discard; }
       ${lush ? 'float gg=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(gg)*vec3(1.04,.98,.86),diffuseColor.rgb,.5),diffuseColor.rgb*1.05,vL);' : ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight*=cloudShade(vW.xz);\n#include <opaque_fragment>');
@@ -100,7 +102,7 @@ export function addCollider(c) { c.r = c.r || .5; const n = Math.ceil(c.r / 8); 
 export function removeCollider(c) { for (const l of colliders.values()) { const i = l.indexOf(c); if (i >= 0) l.splice(i, 1); } }
 export const near = (x, z) => colliders.get(ck(x, z)) || [];
 const keepouts = []; export const keepout = (x, z, r) => keepouts.push([x, z, r]);
-const blocked = (x, z, pad) => { for (const k of keepouts) if (Math.abs(x - k[0]) < k[2] + pad && dist2(x, z, k[0], k[1]) < k[2] + pad) return true; return false; };
+export const blocked = (x, z, pad, orla) => { for (const k of keepouts) if (!(orla && k[2] === 58) && Math.abs(x - k[0]) < k[2] + pad && dist2(x, z, k[0], k[1]) < k[2] + pad) return true; return false; };
 export function plant(sp, x, z, s = 1, ry = 0, y = null, tilt = 0) {
   const S = SPECIES[sp]; const w = { sp, x, z, y: y ?? height(x, z) - (S.water ? 0 : .08), s, ry, tilt }; (inst[sp] ||= []).push(w);
   if (S.r) w.col = addCollider({ x, z, r: S.r * s, y: w.y, copa: /mangueira|jatoba|ipe|mata$|cajueiro|araucaria|torto|quaresmeira|jabuticabeira/.test(sp), top: S.top ? w.y + S.top * s : 1e9 });

@@ -19,13 +19,12 @@ export const bodyW = P => (x, y, z) => { const q = z / P.bl; return q > .62 ? ['
 function buildKit(P) {
   const k = new Kit(), h = P.hs, e = P.eye;
   k.bone('root').bone('body', 'root', 0, P.by, -.2 * P.bl).bone('chest', 'body', 0, .02 * P.bh, .55 * P.bl).bone('head', 'chest', 0, P.hy - P.by - .02 * P.bh, P.hz - .35 * P.bl);
-  k.bone('jaw', 'head', 0, -.17 * h, .3 * h); for (const [s, x] of [['L', 1], ['R', -1]]) k.bone('ear' + s, 'head', x * .24 * h, .33 * h, -.03 * h).bone('eye' + s, 'head', x * .333 * h, .2 * h, .36 * h).bone('arc' + s, 'head', x * .37 * h, .19 * h, .36 * h).bone('brow' + s, 'head', x * (.325 - .09 * (e - 1)) * h, (.2 + .115 * e) * h, .37 * h);
+  k.bone('jaw', 'head', 0, -.17 * h, .3 * h); for (const [s, x] of [['L', 1], ['R', -1]]) k.bone('ear' + s, 'head', x * .24 * h, .33 * h, -.03 * h).bone('eye' + s, 'head', x * .333 * h, .2 * h, .36 * h).bone('arc' + s, 'head', x * .37 * h, .19 * h, .36 * h).bone('brow' + s, 'head', x * (.29 - .126 * (e - 1)) * h, (.234 + .074 * e) * h, .37 * h);
   const ly = P.by - .3 * P.bh; for (const [n, x, z, p] of [['FL', .29, .46, 'chest'], ['FR', -.29, .46, 'chest'], ['BL', .31, -.56, 'body'], ['BR', -.31, -.56, 'body']]) { const b = k.b[k.idx[p]]; k.bone(n, p, x * P.bw, ly - b.wy, z * P.bl - b.wz).bone(n + 'f', n, 0, -(ly - .07 * P.leg), 0); }
   // corpo
   k.add('body', loft(bodySec(P), 0xffffff, { n: 14 }), { zone: 0, w: bodyW(P), world: true });
   k.add('body', ball(.1, 0xffffff, { d: 0 }).scale(P.bw, P.bh, P.bl).translate(0, .1 * P.bh, -.76 * P.bl), { zone: 0 });
   for (const s of [1, -1]) { k.add('chest', sph(.3, 0xffffff, 10, 7).scale(.5 * P.bw, .8 * P.bh, .85 * P.bl).translate(s * .345 * P.bw, -.06 * P.bh, -.06 * P.bl), { zone: 0 }); k.add('body', sph(.36, 0xffffff, 10, 7).scale(.5 * P.bw, .85 * P.bh, 1 * P.bl).translate(s * .365 * P.bw, -.1 * P.bh, -.36 * P.bl), { zone: 0 }); }
-  for (const [x, y, z, r, l] of [[0, .27, -.14, .9, .24], [.08, .25, -.1, .8, .18], [-.08, .25, -.1, .8, .18]]) k.add('head', cone(.055 * h, l * h, 0xffffff, 4).rotateX(-r).translate(x * h, y * h, z * h), { zone: 3 });
   // cabeça: focinho quadrado e pesado
   const H = [[-.24, 0, .22, .24, 2.4], [-.1, .03, .33, .33, 2.8], [.14, .05, .368, .35, 3], [.38, .045, .345, .325, 3.2], [.62, .045, .318, .275, 3.4], [.82, .04, .3, .262, 3.5], [.92, .035, .26, .225, 3.2], [.955, .03, .17, .15, 2.6]].map(s => [s[0] * h, s[1] * h, s[2] * h, s[3] * h, s[4]]);
   k.add('head', loft(H, 0xffffff, { n: 14 }), { zone: 1 });
@@ -135,7 +134,7 @@ export class Capy {
     J.jaw.rotation.x = p.jaw; J.earL.rotation.set(p.ear * .6, 0, -.0 + p.ear * .5); J.earR.rotation.set(p.ear * .6, 0, -p.ear * .5);
     if (this.earFl > 0) { this.earFl -= dt; J.earL.rotation.z += s1(t * 40) * .4; } else if (Math.random() < dt * .16) this.earFl = .22;
     const ls = 1 - p.short * .62; for (const [n, v, x] of [['FL', p.fl, 1], ['FR', p.fr, -1], ['BL', p.bl, 1], ['BR', p.br, -1]]) { const b = J[n]; b.rotation.set(v, 0, x * p.spl); b.scale.y = ls; J[n + 'f'].rotation.x = -v * .75; }
-    const eo = p.eye * (1 - Math.min(1, p.happy + p.shut)), ar = Math.max(p.happy, p.shut); for (const n of ['L', 'R']) { J['eye' + n].scale.set(eo > .04 ? 1 : .001, Math.max(.001, eo), eo > .04 ? 1 : .001); const a = J['arc' + n]; a.scale.setScalar(ar > .5 ? 1 : .001); a.rotation.x = p.shut > p.happy ? Math.PI : 0; a.position.y = (p.shut > p.happy ? .185 : .2) * P.hs; const b = J['brow' + n]; b.rotation.x = p.brow * .55; b.position.y = (.2 + .13 * P.eye) * P.hs + Math.abs(p.brow) * .012; }
+    const eo = p.eye * (1 - Math.min(1, p.happy + p.shut)), ar = Math.max(p.happy, p.shut); for (const n of ['L', 'R']) { J['eye' + n].scale.set(eo > .04 ? 1 : .001, Math.max(.001, eo), eo > .04 ? 1 : .001); const a = J['arc' + n]; a.scale.setScalar(ar > .5 ? 1 : .001); a.rotation.x = p.shut > p.happy ? Math.PI : 0; a.position.y = (p.shut > p.happy ? .185 : .2) * P.hs; const b = J['brow' + n]; b.rotation.x = p.brow * .55; b.position.y = (.234 + .074 * P.eye) * P.hs + Math.abs(p.brow) * .012; }
     if (this.wet > 0) { this.wet = Math.max(0, this.wet - dt * .06); this.u.uWetF.value = this.wet; }
   }
   headPos(out) { return this.J.head.getWorldPosition(out); }

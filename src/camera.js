@@ -15,7 +15,7 @@ function arm(tx, ty, tz, yaw, pitch, dist) { // encurta o braço até a linha de
   return ok;
 }
 function place(k) {
-  const t = cam.tgt; let pitch = cam.pitch + cam.fk * .17, want = cam.dist * (I.zoom || 1) * (1 + cam.extra + cam.fk * .62) * (G.camera.aspect < 1 ? 1.12 : 1), d = arm(t.x, t.y, t.z, cam.yaw, pitch, want);
+  const t = cam.tgt; const pe = G.camera.aspect < 1; let pitch = cam.pitch + cam.fk * (pe ? .3 : .17), want = cam.dist * (I.zoom || 1) * (1 + cam.extra + cam.fk * (pe ? .78 : .62)) * (G.camera.aspect < 1 ? 1.12 : 1), d = arm(t.x, t.y, t.z, cam.yaw, pitch, want);
   // se o morro atrapalha, primeiro sobe, depois aproxima
   for (let i = 0; i < 6 && d < want * .8 && pitch < 1.15; i++) { pitch += .11; d = arm(t.x, t.y, t.z, cam.yaw, pitch, want); }
   cam.up = damp(cam.up ?? pitch, pitch, 7, k === 1 ? 9 : k); cam.d = d < cam.d ? damp(cam.d, d, 16, k === 1 ? 9 : k) : damp(cam.d, d, 3, k === 1 ? 9 : k); const c = Math.cos(cam.up);
@@ -29,12 +29,12 @@ export function update(dt, pl) {
     if (took('recenter')) { cam.idle = 9; cam.rec = .6; } if (cam.rec > 0) { cam.rec -= dt; cam.yaw = dampA(cam.yaw, pl.yaw + Math.PI, 7, dt); }
     if (cam.idle > (I.device === 'touch' ? .7 : 1.4) && pl.speed > 1) { const da = wrapA(pl.yaw + Math.PI + vies - cam.yaw), s = Math.abs(da) > 2.4 ? 0 : 1; cam.yaw += da * s * (1 - Math.exp(-(.55 + pl.speed * .12) * dt)); cam.pitch = damp(cam.pitch, pl.swim ? .36 : clamp(.3 - pl.slopeF * .4, .12, .55), 1, dt); }
     const la = clamp(pl.speed * .16, 0, 1.3); w.set(pl.pos.x + Math.sin(pl.yaw) * la, pl.pos.y + 1.15 + (pl.lift || 0), pl.pos.z + Math.cos(pl.yaw) * la);
-    if (cam.fila) { let ox = (cam.cx - pl.pos.x) * .5, oz = (cam.cz - pl.pos.z) * .5; const o = Math.hypot(ox, oz), m = Math.min(1, 2.8 / (o || 1)); w.x += ox * m * cam.fk; w.z += oz * m * cam.fk; } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); C.up.set(0, 1, 0); C.lookAt(L);
+    if (cam.fila) { const pe = C.aspect < 1, fq = pe ? .72 : .5; let ox = (cam.cx - pl.pos.x) * fq, oz = (cam.cz - pl.pos.z) * fq; const o = Math.hypot(ox, oz), m = Math.min(1, (pe ? 3.3 : 2.8) / (o || 1)); w.x += ox * m * cam.fk; w.z += oz * m * cam.fk; } cam.tgt.x = damp(cam.tgt.x, w.x, 9, dt); cam.tgt.z = damp(cam.tgt.z, w.z, 9, dt); cam.tgt.y = damp(cam.tgt.y, w.y, pl.ground ? 7 : 4.5, dt); place(dt); C.position.copy(cam.pos); L.copy(cam.tgt); C.up.set(0, 1, 0); C.lookAt(L);
     cam.fov = damp(cam.fov, Q.reduced ? 0 : clamp((pl.speed - 6) * 1.5, 0, 11), 3, dt);
   }
   if (cam.shake > 0 && !Q.reduced) { cam.shake = Math.max(0, cam.shake - dt * 1.8); const s = cam.shake * cam.shake * .22; C.position.x += (Math.random() - .5) * s; C.position.y += (Math.random() - .5) * s; }
   if (Math.abs(C.fov - fov) > .02) { C.fov = damp(C.fov, fov, 6, dt || 1); C.updateProjectionMatrix(); }
-  C.updateMatrixWorld(); U.uCam.value.copy(C.position); U.uFocus.value.copy(cam.shot ? cam.shot.cur || cam.tgt : cam.tgt);
+  C.updateMatrixWorld(); U.uCena.value = damp(U.uCena.value, cam.shot ? 1 : 0, 6, dt || 1); U.uCam.value.copy(C.position); U.uFocus.value.copy(cam.shot ? cam.shot.cur || cam.tgt : cam.tgt);
 }
 // plano de cinema: {from,to,look,look2,t,fov,ease}; posições podem ser funções. Termina e devolve o controle com um corte macio.
 export function shot(s) { return new Promise(r => { cam.shot = { q: 0, ...s, done: r }; }); }

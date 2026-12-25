@@ -113,5 +113,5 @@ provide.push(offer => {
   if (pausedW.v) return; for (const w of wild) { if (w.busy || !w.ready) continue; const m = w.m, k = w.k, r = k === 'moita' || k === 'tronco' || w.float ? 3.1 : 2.5;
     if (k === 'dorme' || k === 'deriva') { offer(m.x, m.y, m.z, k === 'deriva' ? 4 : 5, { icon: 'canto', label: ['Cantar baixinho', 'Sing softly'], pri: 2, do: 'cantar' }); continue; }
     if (k === 'fome') { const f = w.b.f, h = S.fruit[f] || 0; offer(m.x, m.y, m.z, 2.8, h ? { icon: f, label: ['Dar ' + L([FRUITS[f].n[0]]), 'Give ' + FRUITS[f].n[1]], pri: 2, do: () => { S.fruit[f]--; emit('frutas'); meet(w, 'come'); } } : { icon: f, label: ['Quer ' + FRUITS[f].n[0], 'Wants ' + FRUITS[f].n[1]], pri: 1, do: () => { sfx('filhote', { b: w.b, at: m, k: 'manha' }); emit('dica', { fome: f }); } }); continue; }
-    offer(m.x, m.y, m.z, r, { icon: k === 'moita' ? 'espiar' : 'chamego', label: k === 'moita' ? ['Espiar', 'Peek'] : k === 'tronco' ? ['Chamar', 'Call'] : ['Chamego', 'Nuzzle'], pri: 2, dy: 3.2, do: () => meet(w, k) }); }
+    offer(m.x, m.y, m.z, r, { icon: k === 'moita' ? 'espiar' : 'chamego', label: k === 'moita' ? ['Espiar', 'Peek'] : k === 'tronco' ? ['Chamar', 'Call'] : ['Chamego', 'Nuzzle'], pri: 2, dy: /^alto/.test(k) ? 1.5 : 3.2, do: () => meet(w, k) }); }
 });

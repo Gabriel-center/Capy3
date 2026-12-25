@@ -47,7 +47,7 @@ void main(){
  // espuma: faixa que respira na margem, riscos na correnteza
  float fn=vnoise(p*1.7+t*.2)*.6+vnoise(p*4.1-t*.3)*.4;
  float band=smoothstep(.30,.02,dep-.05*sin(t*1.1+fn*6.)); float ring=smoothstep(.05,.0,abs(dep-.42-.13*sin(t*.8+p.x*.2+p.y*.15))-.03);
- float inc=smoothstep(.05,.2,abs(texture2D(uHTex,gridUv(vW.xz+vec2(1.2,.0))).r-gd)+abs(texture2D(uHTex,gridUv(vW.xz+vec2(.0,1.2))).r-gd)); ring*=inc; band*=mix(.0,1.,inc); float foam=max(band*step(.42,fn),ring*step(.56,fn)*.6);
+ float inc=smoothstep(.12,.62,abs(texture2D(uHTex,gridUv(vW.xz+vec2(2.2,.0))).r-texture2D(uHTex,gridUv(vW.xz-vec2(2.2,.0))).r)+abs(texture2D(uHTex,gridUv(vW.xz+vec2(.0,2.2))).r-texture2D(uHTex,gridUv(vW.xz-vec2(.0,2.2))).r)+fn*.12-.06); ring*=inc; band*=mix(.0,1.,inc); float foam=max(band*step(.42,fn),ring*step(.56,fn)*.6);
  if(sp>.1){ vec2 dir=vFlow/sp; vec2 q=vec2(dot(p,dir)-t*2.6,dot(p,vec2(-dir.y,dir.x))); float st=vnoise(vec2(q.x*.5,q.y*3.1))*.55+vnoise(vec2(q.x*1.3+7.,q.y*5.3))*.45; foam=max(foam,smoothstep(.62,.84,st)*.3); }
  if(uSea>.5){ float wv=fract(dep*.42+t*.11+vnoise(p*.05)*1.2); foam=max(foam,smoothstep(.9,.97,wv)*smoothstep(2.6,.3,dep)*step(.35,fn)); }
  // pingos de chuva
@@ -106,9 +106,9 @@ const fallMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, sid
   #include <colorspace_fragment>
   }` });
 function buildFalls(scene) {
-  const r = rng(5), rock = [];
+  const r = rng(5), pedras = [];
   for (const riv of RIVERS) for (let k = 1; k < riv.p.length; k++) {
-    const a = riv.p[k - 1], b = riv.p[k]; if (a[2] - b[2] < 8) continue;
+    const a = riv.p[k - 1], b = riv.p[k], rock = []; if (a[2] - b[2] < 8) continue;
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, w = a[3] + .9, top = a[2] + .12, bot = b[2] - .3, S = 14, pos = [], uv = [], idx = [];
     for (let i = 0; i <= S; i++) { const t = i / S, out = L * (.12 + .85 * Math.pow(t, .62)) + .5, y = top + (bot - top) * Math.pow(t, 1.25), ww = w * (1 + t * .22); for (const s of [-1, 1]) { pos.push(a[0] + ux * out - uz * s * ww, y, a[1] + uz * out + ux * s * ww); uv.push(s * .5 + .5, 1 - t); } if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere();
@@ -116,8 +116,9 @@ function buildFalls(scene) {
     const me = new T.Mesh(g, m); me.renderOrder = 6; scene.add(me); const f = { me, m, key: riv.key, x: b[0], y: b[2], z: b[1], top: a[2] }; falls.push(f); FALLS.push(f);
     for (let i = 0; i < 26; i++) { const s = i & 1 ? 1 : -1, t = r(), rr = 1.3 + r() * 2.1, off = w + 1 + r() * 2.6; rock.push(blob(rr, 0x857c74, { seed: i, rough: .26, col2: 0x6f8a4c }).translate(a[0] + ux * L * (t * 1.2) - uz * s * off, bot + (top - bot) * (1 - t) - .5 + r(), a[1] + uz * L * (t * 1.2) + ux * s * off)); }
     for (let i = 0; i < 7; i++) rock.push(blob(.7 + r() * .7, 0x7d7670, { seed: 40 + i, rough: .25 }).translate(b[0] + ux * r() * 3 + (r() - .5) * w * 2.4, b[2] - .35, b[1] + uz * r() * 3 + (r() - .5) * w));
+    pedras.push(join(rock));   // cada queda some junto com o morro em que está, senão as pedras boiam no céu
   }
-  scene.userData.fallRocks = join(rock);
+  scene.userData.fallRocks = pedras;
 }
 export function setFall(key, v) { for (const f of falls) if (f.key === key) { f.m.uniforms.uOn.value = v; f.me.visible = v > .01; f.on = v; } }
 

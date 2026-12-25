@@ -6,6 +6,11 @@ import { GRID_GLSL } from './terrain.js';
 import { rng } from '../util.js';
 import { join, ball, cyl, cone, xf, paint } from '../geo.js';
 let grass, flowers;
+// flores de cada região: três cores, altura do cabo e tamanho da flor
+const C3 = (a, b, c, h, k) => ({ c: [a, b, c].map(x => new T.Color(x)), h, k });
+const FLOR = [C3(0xffd23a, 0xfff6ea, 0xf7709a, 1, .85), C3(0xff6a3d, 0xf4e9ff, 0xb77bf0, .62, .62), C3(0xffe9b0, 0xe58bd8, 0xffb52e, 1.3, .55), C3(0xa88cf5, 0xfff6ea, 0xffd84a, .95, .75), C3(0x6f9dff, 0xffffff, 0x9a6cf0, .7, .55), C3(0xff8fc0, 0xffd0e4, 0xfff0a8, .34, .7)];
+const FU = { uF1: { value: FLOR[0].c[0].clone() }, uF2: { value: FLOR[0].c[1].clone() }, uF3: { value: FLOR[0].c[2].clone() }, uFh: { value: new T.Vector2(1, .85) } }; let reg = -1;
+export function regiao(r, dt) { const f = FLOR[Math.min(r, 5)] || FLOR[0], k = reg < 0 ? 1 : 1 - Math.exp(-dt * .9); reg = r; FU.uF1.value.lerp(f.c[0], k); FU.uF2.value.lerp(f.c[1], k); FU.uF3.value.lerp(f.c[2], k); FU.uFh.value.x += (f.h - FU.uFh.value.x) * k; FU.uFh.value.y += (f.k - FU.uFh.value.y) * k; }
 const HEAD = `attribute vec3 aOff; uniform vec3 uCam,uPlayer; uniform float uTime,uWind,uSize; varying vec3 vCol; varying float vT; varying vec3 vW;`;
 const PLACE = `
  vec2 wp=mod(aOff.xy-uCam.xz+uSize*.5,uSize)-uSize*.5+uCam.xz; vec2 hu=gridUv(wp); vec4 gc=texture2D(uColTex,hu); float lu=texture2D(uLushTex,lushUv(wp)).r;
@@ -16,17 +21,17 @@ const WINDG = `
 function mat(kind) {
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: kind === 'flor' });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.uniforms.uSize = m.userData.size;
-    s.vertexShader = HEAD + NOISE_GLSL + GRID_GLSL + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>', PLACE + WINDG + (kind === 'capim' ? `
+    Object.assign(s.uniforms, U, FU); s.uniforms.uSize = m.userData.size;
+    s.vertexShader = HEAD + (kind === 'flor' ? 'uniform vec3 uF1,uF2,uF3; uniform vec2 uFh;' : '') + NOISE_GLSL + GRID_GLSL + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>', PLACE + WINDG + (kind === 'capim' ? `
       float den=gc.a*1.3; float cl=vnoise(wp*.21); float hh=step(r*.9,den+cl*.25-.12)*ed*(.36+cl*.6+r*.22)*mix(.72,1.12,lu)*clamp(den,.0,1.25);
       vec3 tp=position; float a=r*43.; tp.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*tp.xz; float T=position.y; tp.y*=hh; tp.xz*=(.5+hh*.75);
       tp.xz+=(vec2(.55,.32)*w*T*T*hh*.62)+normalize(dp+.001)*push*T*.75; tp.y*=1.-push*.55; tp.y-=step(hh,.03)*4.;
       vec3 transformed=tp+vec3(wp.x,gy-.03,wp.y); vT=T; vW=transformed;
       vec3 c=lushMix(gc.rgb,lu); vCol=c*mix(.86,1.26,T)*(.93+r*.14)+vec3(.05,.045,.0)*T*gust;` : `
-      float den=gc.a*1.3; float pt=vnoise(wp*.085+31.); float ok=step(.18,den)*smoothstep(.42,.6,pt+r*.12)*smoothstep(.22,.62,lu+r*.2-.1)*ed; float hh=ok*(.55+r*.42);
-      vec3 tp=position*hh; float a=r*57.; tp.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*tp.xz; tp.xz+=(vec2(.55,.32)*w*position.y*.3)+normalize(dp+.001)*push*position.y*.7; tp.y-=step(hh,.03)*4.;
+      float den=gc.a*1.3; float pt=vnoise(wp*.085+31.); float ok=step(.18,den)*smoothstep(.42,.6,pt+r*.12)*smoothstep(.22,.62,lu+r*.2-.1)*ed*smoothstep(2.6,7.,distance(uCam,vec3(wp.x,gy,wp.y))); float hh=ok*(.55+r*.42);
+      vec3 tp=position; float cab=step(.495,position.y); tp=mix(tp*vec3(1.,uFh.x,1.),(tp-vec3(0.,.5,0.))*uFh.y*vec3(1.,1.,1.)+vec3(0.,.5*uFh.x,0.),cab)*hh; float a=r*57.; tp.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*tp.xz; tp.xz+=(vec2(.55,.32)*w*position.y*.3)+normalize(dp+.001)*push*position.y*.7; tp.y-=step(hh,.03)*4.;
       vec3 transformed=tp+vec3(wp.x,gy-.03,wp.y); vT=1.; vW=transformed;
-      float kd=floor(fract(pt*7.+r*.35)*6.); vec3 pc=kd<1.?vec3(1.,.82,.16):kd<2.?vec3(1.,.97,.93):kd<3.?vec3(.96,.38,.52):kd<4.?vec3(.62,.44,.92):kd<5.?vec3(1.,.5,.2):vec3(.45,.62,1.); vCol=color.r>.9&&color.b>.9?pc:color;`));
+      float kd=fract(pt*7.+r*.35); vec3 pc=kd<.4?uF1:kd<.75?uF2:uF3; vCol=color.r>.9&&color.b>.9?pc:color;`));
     if (kind === 'flor') s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb=vec3(1.);');
     s.fragmentShader = 'varying vec3 vCol; varying float vT; varying vec3 vW;\n' + NOISE_GLSL + CLOUD_GLSL + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;')
       .replace('#include <opaque_fragment>', 'outgoingLight*=cloudShade(vW.xz);\n#include <opaque_fragment>');

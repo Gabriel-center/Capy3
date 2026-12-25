@@ -29,6 +29,9 @@ Tone: warm, slow, funny. Brazilian without being a postcard. No losing, no timer
 - **Springs** (six) need a parade to sing at them. Each one gives a line of the *Cantiga*, a new move or comfort, a travel point, and a pond you name, where later babies can live.
 - **Neighbours** (animals) each have a small story and turn up at the sanctuary, and at the wedding.
 
+- **Every arrival changes the lake for good.** Each baby makes one plant sprout by the shore; it is saved and stays. The first few get their own camera shot.
+- **Requests point the way.** Tapping a notice sends the butterfly to the baby or place it is about, and the map marks today's visitor, night art, chats and notices.
+
 ## The journey
 | When | What |
 |---|---|

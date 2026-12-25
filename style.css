@@ -110,3 +110,5 @@ body[data-dev=touch] #por{bottom:calc(200px + var(--sab));flex-wrap:nowrap}body[
 .tabs.muitas{gap:4px}.tabs.muitas button{padding:8px 9px;font-size:calc(15px*var(--ts))}.tabs.muitas b{color:var(--red)}
 @media (max-width:560px){.tabs.muitas{padding:0 10px;gap:3px;overflow:visible}.tabs.muitas button{flex:1 1 0;min-width:0;padding:8px 0;justify-content:center;gap:0;position:relative}.tabs.muitas button span{display:none}.tabs.muitas b{position:absolute;right:3px;top:-2px;font-size:22px}}
 .alvo{position:absolute;left:0;top:0;width:42px;height:42px;color:var(--sol,#ffcf4a)}.alvo .ic{width:42px;height:42px;filter:drop-shadow(0 0 2px #24160f) drop-shadow(0 0 1px #24160f)}
+body.cena #av{top:calc(70px + var(--sat))}
+#mapa .sel{outline:4px solid var(--ink);outline-offset:3px;z-index:3}

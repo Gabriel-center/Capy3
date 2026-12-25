@@ -42,12 +42,12 @@ Salvamento: `santuario-das-capivaras-3` no navegador do jogador; nunca mudar a c
 - O som com ouvido humano.
 
 ## Parado aqui (retomar por este ponto)
-Feito por último: enfeites que o jogador põe onde quiser (`src/game/enfeites.js`, `src/data/enfeites.js`), artes da noite, conversas a dois, mural de pedidos e visitas (`src/game/vida.js`, `src/data/vida.js`), 53 cartas que falam da véspera (`src/data/cartas.js`), chuva visível, dedicatória refeita, Pantanal e Lençóis alagados.
+Duas rodadas do crítico independente foram feitas e consertadas. Na segunda entraram: cantar acorda a nascente, objetivo que encolhe em vez de sumir (toque reabre e chama a borboleta), seta sobre o próximo passo até o terceiro resgate, avisos sempre abaixo dos cartões, conversas de perfil no celular em pé, desfile inteiro na tela em pé, uma planta por filhote em volta do lago (`S.cant`), mural que mostra o caminho de cada pedido, mapa com o que acontece hoje, flores por região, noite mais azul, espuma sem retângulos.
+
+Conferido em tela: reencontro e casamento no celular, folclore, texto enorme em pé e deitado, enfeites por toque e controle, salvar e recarregar, sem internet, importar do Capy2.
 
 Falta:
-- Rever em tela: conversa com lobo e tuiuiú (animais altos), reencontro e casamento no celular, roupas com as novas ancas, chuva mais densa, pôr enfeite pelo toque e pelo controle, enfeites na água, coral dos sapos.
-- Casa da vó: quando a parede some, a porta fica flutuando. A tentativa de pôr um interior (parede virada do avesso) quebrou a abertura e foi retirada.
-- Cartão de objetivo encosta no botão do mapa a 390 px; retrato em pé corta a mãe; golas de cachecol soltas; filhotes se juntarem na chuva.
-- Medir de novo o custo por quadro (capivara, chuva e enfeites mudaram).
-- Segunda rodada do crítico independente e conserto do que ele achar.
+- Celular de verdade (velocidade, som, vibração): só o jogador pode dizer.
+- Qualidade média passa de 300 mil triângulos na Mata e na Serra; a baixa fica dentro.
+- Golas de cachecol um pouco soltas de perto; cupim na frente do Seu Duzentos em alguns ângulos.
 - Conferir o jogo no ar em gabriel-center.github.io/Capy3.

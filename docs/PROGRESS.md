@@ -52,6 +52,15 @@ Quatro rodadas de crítico independente feitas e consertadas. Nas duas últimas 
 
 Conferido: jogo no ar em gabriel-center.github.io/Capy3 (arquivos iguais aos do repositório, abre, dedicação, título, jogo novo), sem internet, salvar e recarregar, importar do Capy2, seis nascentes, reencontro, casamento, manhã seguinte.
 
+Rodada seguinte (depois da quinta crítica):
+- Achar um filhote: a câmera mostra as duas carinhas de perfil, sempre inteiras. Chegar em casa: câmera boiando no lago, a mãe na margem olhando o mergulho.
+- Conversas: tocar em qualquer canto continua. Avisos e nomes de lugar esperam a cena acabar. A dica de andar fica até a mãe andar.
+- Anoitecer: parada na beira, os filhotes vêm se aninhar nela e dormem; a fogueira ganhou chama em camadas e ouvintes.
+- Nado mais fundo com espuma e rastro; brilho do sol na água não vira mais mancha branca; bandeirinhas com fio; poste com colisão.
+- Chão de perto com conchas, pedrinhas, folhas e tufos. Areia dos Lençóis quente, inclusive na sombra.
+- Mapa com neblina de borda macia e nomes que não cortam; título com botões alinhados; retrato aparece revelado ao guardar.
+- Custo por quadro continua cerca de 10% menor que antes do polimento (qualidade leve, desenho por software).
+
 Falta:
 - Celular de verdade (velocidade, som, vibração): só o jogador pode dizer.
 - Qualidade média passa de 300 mil triângulos na Mata (até 400 mil) e na Serra; o jogo baixa sozinho para a leve se o aparelho não der conta.

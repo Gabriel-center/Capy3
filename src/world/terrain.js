@@ -209,7 +209,7 @@ export const GRID_GLSL = `
 uniform sampler2D uHTex,uColTex,uLushTex; uniform vec4 uGrid;
 vec2 gridUv(vec2 p){ return (p-uGrid.xy)*uGrid.zw+vec2(.5/${NX}.,.5/${NZ}.); }
 vec2 lushUv(vec2 p){ return (p-uGrid.xy)/vec2(${LX * LC}.,${LZ * LC}.)+vec2(.5/${LX}.,.5/${LZ}.); }
-vec3 lushMix(vec3 c,float l){ float g=dot(c,vec3(.3,.55,.15)); return mix(mix(vec3(g),c,.42)*vec3(1.04,.97,.86),c*vec3(.98,1.06,.96),l); }
+vec3 lushMix(vec3 c,float l){ float g=dot(c,vec3(.3,.55,.15)); float s=smoothstep(-.02,.1,c.r-c.g+.04); return mix(mix(vec3(g),c,.42+.4*s)*mix(vec3(1.04,.97,.86),vec3(1.05,.99,.93),s),mix(vec3(g),c,.92)*mix(vec3(1.,1.02,.94),vec3(1.05,1.,.93),s),l); }
 `;
 
 export const terrainMat = new T.MeshLambertMaterial();
@@ -221,9 +221,16 @@ terrainMat.onBeforeCompile = s => {
       vec3 gc=texture2D(uColTex,gridUv(vW.xz)).rgb; float lu=texture2D(uLushTex,lushUv(vW.xz)).r;
       float n1=vnoise(vW.xz*.55), n2=vnoise(vW.xz*2.3), n3=vN;
       gc=lushMix(gc,lu); gc*=.9+.12*step(.52,n1)*.6+.1*n2+.1*n3;
+      // chão de perto: na areia, ondinhas do vento, pedrinhas e conchas; no mato, tufos, folhas caídas e miudezas. Longe, nem calcula
+      float ca=distance(vW,cameraPosition), are=smoothstep(-.01,.05,gc.r-gc.g);
+      if(ca<46.){ float lg=1.-smoothstep(20.,46.,ca), q=(vW.x*.8+vW.z*.6)*3.6+n1*5.+n3*9.; gc*=1.+are*lg*(sin(q)*.035-.012);
+       if(ca<17.){ float pt=1.-smoothstep(9.,17.,ca); vec2 g=vW.xz*1.15, c=floor(g); float h=h21(c+3.1), k=h21(c+71.7); vec2 u=fract(g)-.5-vec2(k-.5,h-.5)*.6; float an=h*40.; u=mat2(cos(an),-sin(an),sin(an),cos(an))*u;
+        if(are>.5){ if(h>.6){ float r=.035+.055*k, d=length(u*vec2(1.,1.45)); vec3 pc=k>.72?vec3(.96,.84,.74):k>.4?gc*.72:gc*1.16; gc=mix(gc,gc*.8,smoothstep(r*1.5,r,length((u+vec2(.015,.02))*vec2(1.,1.3)))*pt*.7); gc=mix(gc,pc*(.9+.25*step(u.y,0.)),smoothstep(r,r*.82,d)*pt); } }
+        else if(h>.8){ float fo=length(vec2(u.x*2.6,u.y+u.x*u.x*3.)); vec3 fc=k>.6?vec3(.78,.52,.2):k>.3?vec3(.62,.66,.24):gc*1.3; gc=mix(gc,fc*(.85+.3*step(u.x,0.)),smoothstep(.15,.125,fo)*pt*.85); }
+        else { vec2 v=vW.xz*vec2(2.7,2.1); vec2 w=fract(v)-.5; float z=h21(floor(v)+9.); w.x+=(z-.5)*.5; float t=smoothstep(.09,.02,abs(abs(w.x)-(w.y+.3)*.3))*step(-.3,w.y)*step(w.y,.18+z*.2); gc*=1.+t*pt*(z>.6?.07:-.06)*step(.5,z); } } }
       gc=mix(gc,gc*vec3(.72,.74,.8),uWet*.5);
       diffuseColor.rgb=gc;`)
-    .replace('#include <opaque_fragment>', 'outgoingLight*=vCl*folha(vW.xz);\n#include <opaque_fragment>');
+    .replace('#include <opaque_fragment>', '{ float so=are*(1.-uNight)*(1.-smoothstep(.02,.34,dot(reflectedLight.directDiffuse,vec3(.333)))); float lz=dot(outgoingLight,vec3(.3,.55,.15)); outgoingLight=mix(outgoingLight,lz*vec3(1.2,1.03,.95),so*.75); } outgoingLight*=vCl*folha(vW.xz);\n#include <opaque_fragment>');
 };
 // malha em blocos, com saia para esconder a emenda entre níveis de detalhe
 const BL = 24;

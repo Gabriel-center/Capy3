@@ -94,8 +94,8 @@ export class Capy {
       case 'sit': g.y = -.2; g.px = -.42; g.bl = g.br = 1.15; g.short = .3; g.fl = g.fr = .42; g.hx = .38 + s1(t * 1.1) * .03; g.hz = s1(t * .37) * .07; g.sq = 1 + s1(t * 1.6) * .014; break;
       case 'lie': g.y = -.44; g.spl = .5; g.short = .75; g.hx = .03 + s1(t * .8) * .03; g.sq = 1 + s1(t * 1.4) * .016; g.eye = .7; break;
       case 'sleep': g.y = -.46; g.spl = .5; g.short = .78; g.hx = .38; g.cx = .1; g.hz = .12; g.shut = 1; g.eye = 0; g.sq = 1 + s1(t * 1.05) * .035; g.ear = -.2; g.brow = 0; break;
-      case 'swim': { const v = clamp(sp / 3); g.y = -.62 * (1 - 0) + s1(t * 2.1 + this.phase) * .035; g.px = -.07 + s1(t * 1.7) * .025; g.rz = s1(t * 1.3 + 1) * .035 - this.turn * .1; g.hx = -.12; g.fl = s1(t * (4 + v * 5)) * .7; g.fr = -g.fl; g.bl = -g.fl; g.br = g.fl; g.eye = .82; break; }
-      case 'float': g.y = -.6 + s1(t * 1.6 + this.phase) * .03; g.rz = s1(t * .9) * .06; g.hx = -.2; g.hz = s1(t * .5) * .06; g.happy = 1; g.eye = 0; break;
+      case 'swim': { const v = clamp(sp / 3); g.y = -.8 + s1(t * 2.1 + this.phase) * .035; g.px = -.07 + s1(t * 1.7) * .025; g.rz = s1(t * 1.3 + 1) * .035 - this.turn * .1; g.hx = -.12; g.fl = s1(t * (4 + v * 5)) * .7; g.fr = -g.fl; g.bl = -g.fl; g.br = g.fl; g.eye = .82; break; }
+      case 'float': g.y = -.74 + s1(t * 1.6 + this.phase) * .03; g.rz = s1(t * .9) * .06; g.hx = -.2; g.hz = s1(t * .5) * .06; g.happy = 1; g.eye = 0; break;
       case 'slide': g.y = -.36; g.spl = 1.25; g.short = .3; g.fl = g.fr = -1.15; g.bl = g.br = 1.15; g.hx = -.28; g.px = this.groundPitch; g.rz = -this.turn * .3; g.jaw = .4; g.happy = 1; g.eye = 0; g.ear = -.7; g.y += s1(t * 31) * .012; K = 16; break;
       case 'air': g.fl = g.fr = -.9; g.bl = g.br = .9; g.px = clamp(-this.vy * .055, -.4, .5); g.hx = -g.px * .5; g.ear = clamp(this.vy * .09, -.8, .8); g.eye = 1.15; g.spl = .25; K = 18; break;
       case 'glide': g.fl = g.fr = -1.2; g.bl = g.br = 1.15; g.spl = .7; g.px = .12 + s1(t * 1.4) * .04; g.rz = -this.turn * .4 + s1(t * 1.1) * .05; g.hx = -.25; g.ear = -.55 + s1(t * 17) * .08; g.happy = 1; g.eye = 0; break;

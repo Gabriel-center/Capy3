@@ -16,7 +16,7 @@ void main(){ vec3 p=position; p.y+=uOff;
  vW=p; vFlow=flow; vR=uReflM*vec4(p,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const fs = `
 precision highp float; varying vec3 vW; varying vec2 vFlow; varying vec4 vR;
-uniform float uTime,uNight,uWet,uSunVis,uSea,uLife,uReflOn,uFar; uniform vec3 uCam,uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShal,uAmb; uniform sampler2D uRefl;
+uniform vec4 uNado; uniform vec3 uPlayer; uniform float uTime,uNight,uWet,uSunVis,uSea,uLife,uReflOn,uFar; uniform vec3 uCam,uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShal,uAmb; uniform sampler2D uRefl;
 ${NOISE_GLSL}${GRID_GLSL}
 void main(){
  float gd=texture2D(uHTex,gridUv(vW.xz)).r; float dep=vW.y-gd;
@@ -44,13 +44,17 @@ void main(){
  // luz do fundo dançando no raso
  float ca=pow(1.-abs(vnoise(p*1.6+N.xz*3.+t*.25)*2.-1.),6.)*(1.-d); col+=ca*.16*uSunCol*uSunVis;
  col=mix(col,sky,fr*(.55+.35*d));
- vec3 Hf=normalize(V+uSunDir); float s=pow(max(dot(N,Hf),0.),220.)*2.6+pow(max(dot(N,Hf),0.),40.)*.12; col+=s*uSunCol*uSunVis;
+ vec3 Hf=normalize(V+uSunDir); float s=pow(max(dot(N,Hf),0.),220.)*2.6+pow(max(dot(N,Hf),0.),40.)*.12; if(s>.04) s=min(s,1.)*(.1+smoothstep(.68,.8,vnoise(p*5.+vec2(t*.9,-t*.7))*.6+vnoise(p*13.-t)*.4)*.9); /* o brilho vira faísca, nunca mancha */ col+=s*uSunCol*uSunVis;
  // espuma: faixa que respira na margem, riscos na correnteza
  float fn=vnoise(p*1.7+t*.2)*.6+vnoise(p*4.1-t*.3)*.4;
  float band=smoothstep(.30,.02,dep-.05*sin(t*1.1+fn*6.)); float ring=smoothstep(.05,.0,abs(dep-.42-.13*sin(t*.8+p.x*.2+p.y*.15))-.03);
  float inc=smoothstep(.12,.62,abs(texture2D(uHTex,gridUv(vW.xz+vec2(2.2,.0))).r-texture2D(uHTex,gridUv(vW.xz-vec2(2.2,.0))).r)+abs(texture2D(uHTex,gridUv(vW.xz+vec2(.0,2.2))).r-texture2D(uHTex,gridUv(vW.xz-vec2(.0,2.2))).r)+fn*.12-.06); ring*=inc; band*=mix(.0,1.,inc); float foam=max(band*step(.42,fn),ring*step(.56,fn)*.6);
  if(sp>.1){ vec2 dir=vFlow/sp; vec2 q=vec2(dot(p,dir)-t*2.6,dot(p,vec2(-dir.y,dir.x))); float st=vnoise(vec2(q.x*.5,q.y*3.1))*.55+vnoise(vec2(q.x*1.3+7.,q.y*5.3))*.45; foam=max(foam,smoothstep(.62,.84,st)*.3); }
  if(uSea>.5){ float wv=fract(dep*.42+t*.11+vnoise(p*.05)*1.2); foam=max(foam,smoothstep(.9,.97,wv)*smoothstep(2.6,.3,dep)*step(.35,fn)); }
+ // quem nada: espuma colada no corpo e um V que se abre atrás
+ if(uNado.z>.02){ vec2 r=p-uPlayer.xz; if(dot(r,r)<60.){ float al=dot(r,uNado.xy), la=dot(r,vec2(-uNado.y,uNado.x)); float el=length(vec2((al-.12)/1.12,la/.56));
+  foam=max(foam,smoothstep(.2,.02,abs(el-1.04-.06*sin(t*4.+al*5.)))*uNado.z*(.45+.4*uNado.w)*step(.3,fn+uNado.w*.3));
+  float bk=.3-al; if(bk>0.){ float w=abs(abs(la)-.5-bk*.34); foam=max(foam,smoothstep(.13+bk*.035,.02,w)*smoothstep(5.5,.4,bk)*(.55+.45*sin(bk*5.-t*7.))*smoothstep(0.,.5,bk)*uNado.w*smoothstep(.3,.6,fn)*.9); } } }
  // pingos de chuva
  if(uWet>.05){ vec2 c=floor(p*1.4); vec2 g=fract(p*1.4)-.5; float h=h21(c); float r=fract(t*1.1+h*7.); float w=abs(length(g+(.5-h)*.4)-r*.42); foam=max(foam,smoothstep(.05,.0,w)*(1.-r)*uWet*.8); }
  col=mix(col,(uAmb*.6+uSunCol*light*.75),foam*.85);

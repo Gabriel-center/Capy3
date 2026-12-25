@@ -8,7 +8,7 @@ import { blobShadow } from './shadow.js';
 import * as fx from '../fx.js';
 import { sfx } from '../audio/sfx.js';
 export const line = [];                                 // { b, capy, x, y, z, yaw, vx, vz, ... }
-export const GAP = 1.8, FIRST = 2.25, PAR = 5;           // focinho não encosta no de trás; a partir do sexto, a fila anda aos pares
+export const GAP = 1.95, FIRST = 2.25, PAR = 5;           // focinho não encosta no de trás; a partir do sexto, a fila anda aos pares
 const row = i => i < PAR ? i : PAR + (i - PAR >> 1), lane = i => i < PAR ? 0 : (i - PAR & 1 ? .62 : -.62);
 // Parou? A fila se desfaz e todo mundo se ajeita em volta da mãe. Andou? Volta a ser fila.
 export const roda = { on: false, t: 0, cena: false, k: 0 }; const HP = { x: 0, z: 0 };
@@ -28,7 +28,7 @@ const O = {}, V = new T.Vector3(); export const stand = { v: null }, ride = { v:
 export function update(dt, beat) {
   const quieta = pl.speed < .35 && !pl.ride && !stand.v && !ride.v && line.length > 0 && !pl.air; roda.t = quieta ? roda.t + dt : 0; if (roda.t > .5 && !roda.on) { roda.on = true; abre(); } else if (!quieta && roda.on) { roda.on = false; for (const m of line) m.lug = m.par = null; } pl.olha = roda.on ? line[(roda.t / 4 | 0) % Math.min(3, line.length)] : null; if (roda.on && roda.t > 3 && !roda.cena) pares(dt);
   for (let i = 0; i < line.length; i++) {
-    const m = line[i], c = m.capy; m.t += dt; if (m.rideP) { m.x = m.rideP.x; m.y = m.rideP.y; m.z = m.rideP.z; m.yaw = m.rideP.yaw; m.sp = 0; c.speed = 0; c.pose = 'sit'; m.sw = false; continue; } at(FIRST + row(i) * GAP, O); { const ln = lane(i) + Math.sin(m.t * .9 + i * 2.1) * (pl.speed > 1 ? .13 : 0); if (ln && !O.st) { O.x += Math.cos(O.w) * ln; O.z -= Math.sin(O.w) * ln; } } if (m.lug && roda.t > .5 + m.quer) { O.x = m.lug[0]; O.z = m.lug[1]; O.st = 0; } const sv = stand.v?.[i]; if (sv) { const v = sv.via?.[0] || sv; if (sv.via && Math.hypot(v.x - m.x, v.z - m.z) < 1) { sv.via.shift(); if (!sv.via.length) sv.via = null; } O.x = v.x; O.z = v.z; O.st = 0; } let dx = O.x - m.x, dz = O.z - m.z; const d = Math.hypot(dx, dz);
+    const m = line[i], c = m.capy; m.t += dt; if (m.rideP) { m.x = m.rideP.x; m.y = m.rideP.y; m.z = m.rideP.z; m.yaw = m.rideP.yaw; m.sp = 0; c.speed = 0; c.pose = 'sit'; m.sw = false; continue; } at(Math.max(.7, FIRST - pl.speed * .17) + row(i) * GAP, O); { const ln = lane(i) + Math.sin(m.t * .9 + i * 2.1) * (pl.speed > 1 ? .13 : 0); if (ln && !O.st) { O.x += Math.cos(O.w) * ln; O.z -= Math.sin(O.w) * ln; } } if (m.lug && roda.t > .5 + m.quer) { O.x = m.lug[0]; O.z = m.lug[1]; O.st = 0; } const sv = stand.v?.[i]; if (sv) { const v = sv.via?.[0] || sv; if (sv.via && Math.hypot(v.x - m.x, v.z - m.z) < 1) { sv.via.shift(); if (!sv.via.length) sv.via = null; } O.x = v.x; O.z = v.z; O.st = 0; } let dx = O.x - m.x, dz = O.z - m.z; const d = Math.hypot(dx, dz);
     if (d > 46) { m.x = O.x; m.z = O.z; m.y = groundY(O.x, O.z, 1e3); fx.burst('poeira', m, 5, { s: .5 }); continue; }
     const still = pl.speed < .4 && d < 2.2, max = Math.max(3.4, pl.speed * 1.35 + 1.2) + Math.max(0, d - 3) * 1.6; let want = still ? Math.max(0, d - .35) * 2.4 : d * 5; want = Math.min(want, max); if (d < .12) want = 0;
     const k = 1 - Math.exp(-14 * dt); m.vx += ((d ? dx / d * want : 0) - m.vx) * k; m.vz += ((d ? dz / d * want : 0) - m.vz) * k; m.x += m.vx * dt; m.z += m.vz * dt; m.hop = O.st;

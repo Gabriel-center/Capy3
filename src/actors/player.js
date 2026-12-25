@@ -93,6 +93,7 @@ export function update(dt) {
   if (pl.ground && pl.speed > .6 && !pl.slide) { pl.stepP += dt * (3.2 + pl.speed * 1.55) / Math.PI * (pl.speed > 5 ? .8 : 1); if (pl.stepP > 1) { pl.stepP = 0; sfx('passo', { v: clamp(.25 + pl.speed * .06), s: deep > .02 ? 'agua' : onPlat ? 'madeira' : [B.lencois, B.mar].includes(biome(p.x, p.z)) ? 'areia' : 'grama' }); if (deep > .02) { fx.ring(tmp.set(p.x, wl2, p.z), .8); if (pl.speed > 4) fx.splash(tmp, 4, 1); } else if (pl.speed > 6 && Math.random() < .6) fx.dust(p, 1); } }
   if (pl.swim) { pl.stepP += dt * (pl.speed > .5 ? 1.5 : .45); if (pl.stepP > 1) { pl.stepP = 0; fx.ring(tmp.set(p.x, wl2 + .02, p.z), 1.4); if (pl.speed > .5) sfx('remada'); } }
   c.root.position.set(p.x, p.y, p.z); c.root.rotation.y = pl.yaw; c.update(dt); pl.shadow.visible = !pl.swim; const sy = groundY(p.x, p.z, p.y + .3); pl.shadow.position.set(p.x, sy + .05, p.z); pl.shadow.scale.setScalar(1.05 / (1 + (p.y - sy) * .12)); pl.shadow.quaternion.setFromUnitVectors(UP, NV.set(-S.x, 1, -S.z).normalize());
+  { const n = U.uNado.value; n.x = Math.sin(pl.yaw); n.y = Math.cos(pl.yaw); n.z = damp(n.z, pl.swim ? 1 : 0, 8, dt); n.w = damp(n.w, pl.swim ? clamp(pl.speed / 4) : 0, 2.5, dt); }
   U.uPlayer.value.copy(p); pl.distTot += Math.hypot(p.x - ox, p.z - oz); record();
 }
 const UP = new T.Vector3(0, 1, 0), NV = new T.Vector3();

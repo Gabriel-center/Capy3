@@ -5,7 +5,7 @@ export const U = {
   uFocus: { value: new T.Vector3() }, uCena: { value: 0 }, uHTex: { value: null }, uColTex: { value: null }, uLushTex: { value: null },
   uGrid: { value: new T.Vector4() }, uCloud: { value: .5 }, uWet: { value: 0 }, uFar: { value: 200 },
   uSunDir: { value: new T.Vector3(.4, .8, .3) }, uSunCol: { value: new T.Color(1, .95, .85) }, uSkyTop: { value: new T.Color(.25, .55, .9) },
-  uSkyHor: { value: new T.Color(.8, .9, 1) }, uSunVis: { value: 1 }, uNight: { value: 0 }, uAmb: { value: new T.Color(.6, .7, .8) }, uFolha: { value: 0 }, uFrente: { value: new T.Vector2() },
+  uSkyHor: { value: new T.Color(.8, .9, 1) }, uSunVis: { value: 1 }, uNight: { value: 0 }, uAmb: { value: new T.Color(.6, .7, .8) }, uFolha: { value: 0 }, uNado: { value: new T.Vector4() }, uFrente: { value: new T.Vector2() },
 };
 export const Q = { level: 2, low: false, high: true, reduced: false };   // 0 baixa, 1 média, 2 alta
 export const G = { t: 0, dt: 0, paused: false, mode: 'boot', scene: null, camera: null, renderer: null };

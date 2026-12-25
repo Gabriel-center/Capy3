@@ -37,7 +37,7 @@ export const DEF = {
 };
 export const nm = k => DEF[k].n; export const vf = k => ({ f: DEF[k].f });
 function make(k) {
-  const d = DEF[k], o = npcs[k] = { id: k, d, t: rand(0, 9), r: d.r, fix: true, yaw: 0 }; const home = S.npc[k + '_p'] || (k === 'bento' && S.flags.bento ? [6.5, 47.5] : d.at); const q = fit(home[0], home[1], { pad: d.r + .3, sl: .5 }); o.x = q[0]; o.z = q[1]; o.y = groundY(o.x, o.z, 1e3); o.sh = blobShadow(d.r * 1.1);
+  const d = DEF[k], o = npcs[k] = { id: k, d, t: rand(0, 9), r: d.r, fix: true, yaw: 0 }; const home = k === 'bento' && S.flags.bento ? [8.8, 51.2] : S.npc[k + '_p'] || d.at; /* longe da caixa de correio */ const q = fit(home[0], home[1], { pad: d.r + .3, sl: .5 }); o.x = q[0]; o.z = q[1]; o.y = groundY(o.x, o.z, 1e3); o.sh = blobShadow(d.r * 1.1);
   if (d.cap) { const c = o.capy = new Capy({ look: makeLook(d.cap[0], d.cap[1], { seed: 7, size: 1.02, old: 1 }) }); wear(c, d.wear); G.scene.add(c.root); o.vx = o.vz = o.vy = o.sp = 0; o.b = { voz: .1 }; o.idle = 0; }
   else { const a = o.a = d.mk(); o.g = new T.Group(); a.g.scale.multiplyScalar(d.sz || 1); o.g.add(a.g); G.scene.add(o.g); if (d.perch) { const p = perch(d); p.position.set(o.x, o.y, o.z); p.rotation.y = Math.atan2(-o.x, -o.z); G.scene.add(p); o.py = d.perch; o.poste = p; } }
   o.yaw = Math.atan2(-o.x, -o.z); list.push(o); return o;

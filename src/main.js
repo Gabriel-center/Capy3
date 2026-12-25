@@ -104,7 +104,7 @@ export function sim(dt) {
   for (const [n, f] of PARTES) segura(n, f, dt, b);
   parade.separate(others()); for (const m of parade.line) parade.sync(m, dt); if (!pl.ride) pl.capy.root.position.copy(pl.pos);
 }
-function fila() { const l = parade.line, c = cam.cam, n = Math.min(l.length, 8); c.fila = l.length; c.gente = npc.list; let x = 0, z = 0, k = 0; for (let i = 0; i < n; i++) { const m = l[i]; if (Math.hypot(m.x - pl.pos.x, m.z - pl.pos.z) > 16) continue; x += m.x; z += m.z; k++; } if (k) { c.cx = x / k; c.cz = z / k; } else { c.cx = pl.pos.x; c.cz = pl.pos.z; } }
+function fila() { const l = parade.line, c = cam.cam, n = Math.min(l.length, 8); c.fila = l.length; c.gente.length = 0; c.gente.push(...npc.list, ...bb.wild); let x = 0, z = 0, k = 0; for (let i = 0; i < n; i++) { const m = l[i]; if (Math.hypot(m.x - pl.pos.x, m.z - pl.pos.z) > 16) continue; x += m.x; z += m.z; k++; } if (k) { c.cx = x / k; c.cz = z / k; } else { c.cx = pl.pos.x; c.cz = pl.pos.z; } }
 function frame(dt, first) {
   input.poll(dt); globalThis.__auto?.(); const paused = G.mode === 'jogo' && menusOpen(); G.paused = paused;
   if (G.mode === 'ded') { G.dt = dt; G.t += dt; U.uTime.value += dt; tickJobs(dt); if (dedic.tick(dt)) { dedic.end(); dedic = null; toTitle(); } F.copy(U.uFocus.value); }

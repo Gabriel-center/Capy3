@@ -11,11 +11,11 @@ const C3 = (a, b, c, h, k) => ({ c: [a, b, c].map(x => new T.Color(x)), h, k });
 const FLOR = [C3(0xffd23a, 0xfff6ea, 0xf7709a, 1, .85), C3(0xff6a3d, 0xf4e9ff, 0xb77bf0, .62, .62), C3(0xffe9b0, 0xe58bd8, 0xffb52e, 1.3, .55), C3(0xa88cf5, 0xfff6ea, 0xffd84a, .95, .75), C3(0x6f9dff, 0xffffff, 0x9a6cf0, .7, .55), C3(0xff8fc0, 0xffd0e4, 0xfff0a8, .34, .7)];
 const FU = { uF1: { value: FLOR[0].c[0].clone() }, uF2: { value: FLOR[0].c[1].clone() }, uF3: { value: FLOR[0].c[2].clone() }, uFh: { value: new T.Vector2(1, .85) } }; let reg = -1;
 export function regiao(r, dt) { const f = FLOR[Math.min(r, 5)] || FLOR[0], k = reg < 0 ? 1 : 1 - Math.exp(-dt * .9); reg = r; FU.uF1.value.lerp(f.c[0], k); FU.uF2.value.lerp(f.c[1], k); FU.uF3.value.lerp(f.c[2], k); FU.uFh.value.x += (f.h - FU.uFh.value.x) * k; FU.uFh.value.y += (f.k - FU.uFh.value.y) * k; }
-const HEAD = `attribute vec3 aOff; uniform vec3 uCam,uPlayer; uniform vec2 uFrente; uniform float uTime,uWind,uSize; varying vec3 vCol; varying float vT; varying vec3 vW;`;
+const HEAD = `attribute vec3 aOff; uniform vec3 uCam,uPlayer; uniform vec2 uFrente; uniform vec3 uLimpo; uniform float uTime,uWind,uSize; varying vec3 vCol; varying float vT; varying vec3 vW;`;
 const PLACE = `
  vec2 mei=uCam.xz+uFrente*uSize*.27; vec2 wp=mod(aOff.xy-mei+uSize*.5,uSize)-uSize*.5+mei; // o tapete mora na frente da câmera, não em volta dela
  vec2 hu=gridUv(wp); vec4 gc=texture2D(uColTex,hu); float lu=texture2D(uLushTex,lushUv(wp)).r;
- float gy=texture2D(uHTex,hu).r; float r=aOff.z; float lc=length(wp-uCam.xz), ed=(1.-smoothstep(uSize*.37,uSize*.49,length(wp-mei)))*(uCam.y-gy<3.2?smoothstep(1.2,5.5,lc)*.75+.25:1.)*(1.-.74*palco(wp,uCam.xz,1.5,-1.3,1.4));`;
+ float gy=texture2D(uHTex,hu).r; float r=aOff.z; float lc=length(wp-uCam.xz), ed=(1.-smoothstep(uSize*.37,uSize*.49,length(wp-mei)))*(uCam.y-gy<3.2?smoothstep(1.2,5.5,lc)*.75+.25:1.)*(1.-.74*palco(wp,uCam.xz,1.5,-1.3,1.4))*smoothstep(uLimpo.z*.72,uLimpo.z+.01,length(wp-uLimpo.xy));`;
 const WINDG = `
  float ph=wp.x*.13+wp.y*.09-uTime*1.7; float gust=vnoise(wp*.045-uTime*vec2(.42,.22)); float w=(sin(ph+r*3.)*.35+gust*1.5)*uWind;
  vec2 dp=wp-uPlayer.xz; float pd=length(dp); float push=smoothstep(1.5,.25,pd)*step(abs(uPlayer.y-gy),1.6);`;

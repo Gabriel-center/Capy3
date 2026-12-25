@@ -53,7 +53,7 @@ body[data-dev=touch] kbd,body[data-dev=touch] .kbo{display:none}body:not([data-d
 .op{padding:7px 14px 8px;font:900 calc(18px*var(--ts))/1.05 "Londrina Solid";display:inline-flex;align-items:center;gap:8px;min-height:44px}.op .ic{width:1.35em;height:1.35em}
 @keyframes sobe{from{opacity:0;transform:translate(-50%,14px)}}
 /* ---- avisos */
-#av{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:clamp(250px,calc(100vw - 420px),400px)}
+#av{position:absolute;z-index:3;left:var(--avx,50%);top:var(--avt,calc(12px + var(--sat)));bottom:var(--avb,auto);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:var(--avw,clamp(250px,calc(100vw - 420px),400px))}
 .av{padding:7px 15px 8px;font-size:calc(16px*var(--ts));line-height:1.2;display:flex;gap:9px;align-items:center;animation:cai .3s cubic-bezier(.3,1.5,.6,1);transition:opacity .35s,transform .35s}.av.vai{opacity:0;transform:translateY(-12px)}.av .ic{width:1.8em;height:1.8em}.av b{font:900 1.14em/1.05 "Londrina Solid"}.av small{display:block;font-size:.86em;opacity:.85;line-height:1.16}
 @keyframes cai{from{opacity:0;transform:translateY(-18px) rotate(-2deg)}}
 #lugar{position:absolute;left:50%;top:17%;transform:translateX(-50%);text-align:center;color:#fff8e4;text-shadow:0 2px 0 #24160f,0 0 14px #0007;pointer-events:none;opacity:0;transition:opacity .9s;width:92vw}#lugar.on{opacity:1}
@@ -103,14 +103,14 @@ input[type=text],textarea{font:900 calc(24px*var(--ts))/1.1 "Londrina Solid";col
 
 /* ---- pondo enfeite no chão */
 #por{position:absolute;left:50%;bottom:calc(18px + var(--sab));transform:translateX(-50%);display:flex;gap:9px;z-index:3}#por[hidden]{display:none}#por .op{pointer-events:auto}#por kbd{font-size:calc(14px*var(--ts))}
-body.pondo #pr,body.pondo #bAct,body.pondo #bSing{display:none!important}
-body[data-dev=touch] #por{bottom:calc(200px + var(--sab));flex-wrap:nowrap}body[data-dev=touch] #por .op{padding:9px 12px;min-height:50px}
+body.pondo #pr,body.pondo #bAct,body.pondo #bSing,body.arruma #bSing{display:none!important}
+body[data-dev=touch] #por{bottom:calc(118px + var(--sab));flex-wrap:nowrap}body[data-dev=touch] #por .op{padding:9px 12px;min-height:50px}
 .li>.fig{width:74px;height:74px;flex:none;margin:-6px 0}
-@media(max-height:480px){body[data-dev=touch] #por{bottom:calc(14px + var(--sab))}}
+body[data-dev=touch].arruma #por{bottom:calc(150px + var(--sab))}@media(max-height:480px){body[data-dev=touch] #por,body[data-dev=touch].arruma #por{bottom:calc(14px + var(--sab))}}
 .tabs.muitas{gap:4px}.tabs.muitas button{padding:8px 9px;font-size:calc(15px*var(--ts))}.tabs.muitas b{color:var(--red)}
 @media (max-width:560px){.tabs.muitas{padding:0 10px;gap:3px;overflow:visible}.tabs.muitas button{flex:1 1 0;min-width:0;padding:8px 0;justify-content:center;gap:0;position:relative}.tabs.muitas button span{display:none}.tabs.muitas b{position:absolute;right:3px;top:-2px;font-size:22px}}
 .alvo{position:absolute;left:0;top:0;width:42px;height:42px;color:var(--sol,#ffcf4a)}.alvo .ic{width:42px;height:42px;filter:drop-shadow(0 0 2px #24160f) drop-shadow(0 0 1px #24160f)}
-body.cena #av{top:calc(70px + var(--sat))}
+body.cena #av{top:calc(70px + var(--sat));left:50%}
 #mapa .sel{outline:4px solid var(--ink);outline-offset:3px;z-index:3}
 #mapa .longe .sub{display:none}body:has(#cred) #tl{opacity:0}
 #tit .logo b{position:relative;width:max-content}#tit .logo b i{position:absolute;left:100%;top:-.34em;margin-left:.02em;font:900 .52em/1 "Londrina Solid";font-style:normal;color:#24160f;background:#ffcf4a;border:.07em solid #24160f;border-radius:50%;width:1.12em;height:1.12em;display:grid;place-items:center;transform:rotate(9deg);padding-bottom:.06em}
@@ -122,7 +122,11 @@ body.cena #av{top:calc(70px + var(--sat))}
 .op.mini{display:inline-flex;font-size:calc(17px*var(--ts));padding:6px 12px 7px 9px;margin:3px 0 3px 8px;vertical-align:middle;min-height:40px}.op.mini .ic{width:22px;height:22px}.op.aqui{position:absolute;right:8px;bottom:8px;margin:0;z-index:5}.mira{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);border:3px solid var(--ink);border-radius:50%;box-shadow:0 0 0 2px #fff6dc;pointer-events:none;z-index:6}
 .rumo{position:absolute;left:0;top:0;display:grid;justify-items:center;pointer-events:none}.rumo b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);border:3px solid var(--ink);color:#fff6de;box-shadow:0 2px 0 #0004}.rumo b .ic{width:20px;height:20px;filter:drop-shadow(0 1px 0 #24160f99)}.rumo span{font:700 15px/1 "Baloo 2",sans-serif;color:#fff6de;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;margin-top:3px}.rumo i{position:absolute;left:50%;top:20px;width:0;height:0;display:none}.rumo.fora i{display:block}.rumo i .ic{position:absolute;left:-11px;top:-43px;width:22px;height:22px;color:var(--c);filter:drop-shadow(0 0 1px #24160f) drop-shadow(0 0 1px #24160f)}
 @media (max-height:480px) and (orientation:landscape){#encontro{left:auto;right:calc(26px + var(--sar));bottom:50%;transform:translateY(50%) rotate(-1deg);width:min(300px,38vw);animation:none}}
-@media (min-width:561px) and (max-width:1000px){#av{left:calc(50% + 62px);width:300px}}
+
 #verso{padding:26px 0 28px;margin-bottom:-14px;}#verso{text-shadow:0 2px 0 #24160f,1px 0 0 #24160f,-1px 0 0 #24160f,0 -1px 0 #24160f,0 0 9px #24160fd0,0 0 20px #24160f80}@media (orientation:landscape){#verso{bottom:5%}#verso.ceu{bottom:auto;top:9%}}
 @media (max-height:480px) and (orientation:landscape){.fol:has(#mapa){height:100%;max-height:none}.fol:has(#mapa)>header{position:absolute;right:8px;top:8px;z-index:9;padding:0;width:auto;background:none;border:0}.fol:has(#mapa)>header>:not(.fechar){display:none}.fol:has(#mapa)>.corpo{padding:9px}#mapa+div{position:absolute;left:20px;bottom:18px;max-width:52%;min-height:0!important;padding:5px 11px!important;background:var(--paper,#fbefd0);border:2.5px solid var(--ink);border-radius:8px;z-index:8}#mapa+div:empty{display:none}}
 img.fig{transition:opacity .25s}img.fig.vem{background:radial-gradient(ellipse 34% 30% at 50% 58%,#24160f2b 96%,#24160f00);opacity:.8}
+
+.val.falta{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.li .ic.o_{width:58px;height:58px;margin:-4px 0;flex:none}
+@media (max-height:480px) and (max-width:900px){#tl{max-width:min(250px,40vw);gap:5px}#obj{font-size:calc(13.5px*var(--ts));padding:5px 10px}#fr{font-size:calc(12.5px*var(--ts));gap:1px 7px;padding:4px 9px}#av .av{font-size:calc(14.5px*var(--ts));padding:6px 11px}}

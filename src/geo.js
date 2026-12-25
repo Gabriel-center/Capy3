@@ -1,5 +1,5 @@
 // Oficina de geometria: tudo no jogo é modelado aqui, por código, com cor por vértice.
-import { BufferGeometry, BufferAttribute, Float32BufferAttribute, BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, ConeGeometry, TorusGeometry, PlaneGeometry, Matrix4, Euler, Quaternion, Vector3, Color, mergeGeometries } from '../vendor/three.js';
+import { Box3, BufferGeometry, BufferAttribute, Float32BufferAttribute, BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, ConeGeometry, TorusGeometry, PlaneGeometry, Matrix4, Euler, Quaternion, Vector3, Color, mergeGeometries } from '../vendor/three.js';
 import { TAU, rng } from './util.js';
 const _m = new Matrix4(), _e = new Euler(), _q = new Quaternion(), _p = new Vector3(), _s = new Vector3(), _c = new Color();
 
@@ -27,9 +27,11 @@ export function paint(g0, col, { col2 = null, sway = 0, jit = 0, seed = 1 } = {}
   return g;
 }
 export function join(list) {
-  const l = list.flat(9).filter(Boolean); l.forEach(x => x.deleteAttribute('normal'));
-  const g = mergeGeometries(l, false); l.forEach(x => x.dispose()); g.computeVertexNormals(); return g;
+  const l = list.flat(9).filter(Boolean); l.forEach(x => x.deleteAttribute('normal')); let rz = null; if (l.some(x => x.userData.raiz)) { rz = new Float32Array(l.reduce((a, x) => a + x.attributes.position.count, 0) * 4); let i = 0; for (const x of l) { const r = x.userData.raiz; for (let k = 0; k < x.attributes.position.count; k++, i += 4) if (r) rz.set(r, i); } }
+  const g = mergeGeometries(l, false); g.userData = {}; if (rz) g.setAttribute('raiz', new Float32BufferAttribute(rz, 4)); l.forEach(x => x.dispose()); g.computeVertexNormals(); return g;
 }
+// peça alta e fina: marca pé e altura para o cenário poder sumir com ela inteira quando tapa a mãe
+const CX = new Box3(), C1 = new Box3(); export function raiz(l, forca) { CX.makeEmpty(); for (const q of l) { q.computeBoundingBox(); CX.union(C1.copy(q.boundingBox)); } const h = CX.max.y - CX.min.y; if (!forca && (h < 1.3 || Math.max(CX.max.x - CX.min.x, CX.max.z - CX.min.z) > 1.7)) return l; const r = [(CX.min.x + CX.max.x) / 2, CX.min.y, (CX.min.z + CX.max.z) / 2, h]; for (const q of l) q.userData.raiz = r; return l; }
 // versão de longe: cada pedaço solto (tronco, tufo, folha) é simplificado na sua própria caixa; se perder corpo, fica como era
 export function rala(g) {
   const G = g.index ? g.toNonIndexed() : g, p = G.attributes.position.array, n = p.length / 9, M = new Map(), vid = new Int32Array(n * 3), pai = [];

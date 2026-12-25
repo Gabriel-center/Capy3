@@ -9,7 +9,7 @@ const mk = lush => {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: lush === 'folha' ? T.DoubleSide : T.FrontSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'attribute float sway; attribute float alt; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar,uCena; uniform vec3 uCam; varying vec3 vW; varying float vL,vP,vI;\n' + PALCO_GLSL + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
+    s.vertexShader = 'attribute float sway; attribute float alt; attribute vec4 raiz; varying float vF; uniform vec3 uFocus; uniform float uTime,uWind,uFar,uCena; uniform vec3 uCam; varying vec3 vW; varying float vL,vP,vI;\n' + PALCO_GLSL + NOISE_GLSL + CLOUD_GLSL + GRID_GLSL + s.vertexShader.replace('#include <begin_vertex>', `
       vec3 transformed=position; vF=0.; vP=0.; vI=0.;
       #ifdef USE_INSTANCING
        vI=1.; vec3 io=instanceMatrix[3].xyz; float dd=length(io.xz-uCam.xz); transformed*=1.-smoothstep(uFar*.9,uFar*1.02,dd); vL=texture2D(uLushTex,lushUv(io.xz)).r;
@@ -18,6 +18,10 @@ const mk = lush => {
        if(uPalK.x>.01){ float sc=length(instanceMatrix[1].xyz); vP=palco(io.xz,uCam.xz,.5+min(alt*sc*.3,2.6),.3,.06); }
       #else
        vec3 io=modelMatrix[3].xyz; vL=1.;
+       if(raiz.w>1.2){ vI=1.; vec3 ro=(modelMatrix*vec4(raiz.xyz,1.)).xyz; float hh=raiz.w; // poste, placa, raiz: peça alta e fina de uma malha grande também some inteira
+        vec3 q=uFocus-uCam; float qq=max(dot(q.xz,q.xz),.01), tt=clamp(dot(ro.xz-uCam.xz,q.xz)/qq,0.,.9), ld=length(ro.xz-uCam.xz-q.xz*tt);
+        float lg=uCena*2.+max(0.,hh-4.)*1.7; vF=(1.-smoothstep(.7+lg,1.35+lg,ld))*smoothstep(-.4,.5,ro.y+hh-(uCam.y+q.y*tt))*step(length(ro.xz-uCam.xz),sqrt(qq)-.4);
+        vF=max(vF,(1.-smoothstep(1.3,2.2,length(ro.xz-uCam.xz)))*step(uCam.y-ro.y,hh+1.2)); if(uPalK.x>.01) vP=palco(ro.xz,uCam.xz,.8,.3,.06); }
       #endif
       float gu=vnoise(io.xz*.045-uTime*vec2(.42,.22)); float sw=sway*uWind*(.35+gu*1.3);
       transformed.x+=sw*(sin(uTime*1.6+io.x*.3+position.y*.4)*.5+gu*.7)*.3; transformed.z+=sw*cos(uTime*1.3+io.z*.3+position.x*.5)*.13; transformed.y+=sw*sin(uTime*2.3+position.x*1.3+position.z)*.05;`)

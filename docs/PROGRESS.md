@@ -92,3 +92,13 @@ Falta:
 - Depois da festa sempre há um próximo passo na tela: o mural e, depois dele, o choro mais perto. Causos ainda não ouvidos dizem onde ouvir.
 - Mapa: abre onde você está; nome de região encosta na borda em vez de sair cortado e desvia dos botões.
 - Ave grande colada na lente some; no encontro sobre a água os filhotes do desfile vão para trás.
+
+### Nona rodada do crítico
+- Enfeites no toque: o botão de pegar aparece ao mudar as coisas de lugar; com enfeite na mão a câmera olha mais de cima e a barra desce (`mao` em `camera.js`, `arruma`/`pondo` no CSS).
+- Juca tem só dois olhos, com pálpebra, e dorme de olho fechado (`lid` em `animals.js`).
+- Cartas: mais textos por acontecimento, sem repetir enquanto houver texto novo. A carta de Natal entrega manga.
+- Avisos se encaixam entre os cartões e os botões em qualquer tamanho; no celular pequeno deitado vão para o pé da tela (`desce` em `ui.js`).
+- Postes, placas e raízes da Mãe da Mata somem inteiros quando tapam a mãe (atributo `raiz` em `geo.js`/`flora.js`); o tronco dela é parede para a câmera.
+- Arte rente ao chão abre o capim (`uLimpo`) e segue a ladeira. A câmera dá um passo de lado quando o filhote some atrás da mãe.
+- Mural com botão em cada pedido; oficina do João com desenho de cada obra; Bento mora longe da caixa de correio.
+- Fica: copa grande pode tapar o desfile por um instante (só some quando tapa a mãe).

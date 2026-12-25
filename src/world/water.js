@@ -61,7 +61,7 @@ void main(){
 }`;
 const NAMES = { [PANT]: 'pant', [LENC]: 'lenc', [SEA]: 'sea' };
 const TINT = { 1: [0x1f7f86, 0x8fd6b8], 3: [0x1c6b57, 0x7fc79a], [PANT]: [0x3f7a5c, 0xa9c98a], [LENC]: [0x1590b8, 0x9feee0], 7: [0x1590b8, 0x9feee0], [SEA]: [0x1477a5, 0x8fe6d6], 6: [0x2a6fa0, 0x9ad8dc] };
-const tiles = []; export function longe(x, z) { const f = U.uFar.value; for (const t of tiles) { const s = t.geometry.boundingSphere; t.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < f; } }
+const tiles = []; export function longe(x, z) { const f = U.uFar.value; for (const t of tiles) { const s = t.geometry.boundingSphere; t.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (t.mar ? Math.max(f * 1.6, 230) : f); } }
 export function build(scene) {
   const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, PANT, LENC, SEA];
   for (const id of ids) {
@@ -84,7 +84,7 @@ export function build(scene) {
     if (id < 20) { me = new T.Mesh(g, m); me.renderOrder = ordem; }
     else { // águas grandes em ladrilhos: só vai para a tela o pedaço que aparece
       me = new T.Group(); const L = new Map(); for (let q = 0; q < idx.length; q += 3) { const v = idx[q] * 3, k = Math.abs(pos[v]) > 800 ? 'fim' : (pos[v] / 130 | 0) + ',' + (pos[v + 2] / 130 | 0) + (pos[v] < 0 ? '-' : '+'); let l = L.get(k); if (!l) L.set(k, l = []); l.push(idx[q], idx[q + 1], idx[q + 2]); }
-      for (const [k, l] of L) { const mp = new Map(), P = [], F = [], I = l.map(v => { let n = mp.get(v); if (n === undefined) { mp.set(v, n = P.length / 3); P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); F.push(fl[v * 2], fl[v * 2 + 1]); } return n; }); const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(P, 3)); h.setAttribute('flow', new T.Float32BufferAttribute(F, 2)); h.setIndex(I); h.computeBoundingSphere(); h.boundingSphere.radius += 2; const x = new T.Mesh(h, m); x.renderOrder = ordem; x.frustumCulled = k !== 'fim'; x.matrixAutoUpdate = false; x.name = 'agua' + id; me.add(x); if (id !== SEA) tiles.push(x); }
+      for (const [k, l] of L) { const mp = new Map(), P = [], F = [], I = l.map(v => { let n = mp.get(v); if (n === undefined) { mp.set(v, n = P.length / 3); P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); F.push(fl[v * 2], fl[v * 2 + 1]); } return n; }); const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(P, 3)); h.setAttribute('flow', new T.Float32BufferAttribute(F, 2)); h.setIndex(I); h.computeBoundingSphere(); h.boundingSphere.radius += 2; const x = new T.Mesh(h, m); x.renderOrder = ordem; x.frustumCulled = k !== 'fim'; x.matrixAutoUpdate = false; x.name = 'agua' + id; me.add(x); x.mar = id === SEA; if (k !== 'fim') tiles.push(x); }
     }
     me.matrixAutoUpdate = false; me.name = 'agua' + id; scene.add(me); mats[id] = m; meshes[id] = me;
   }

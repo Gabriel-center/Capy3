@@ -60,8 +60,8 @@ function flower() {
 }
 export function build(scene) {
   dispose(scene); const L = Q.level;
-  grass = carpet(blades(L ? 5 : 4, L === 2 ? 2 : 1), [5200, 13000, 26000][L], [52, 78, 104][L], mat('capim'), 11);
-  flowers = carpet(flower(), [700, 1700, 3000][L], [52, 74, 96][L], mat('flor'), 12); grass.name = 'capim'; flowers.name = 'flores'; scene.add(grass, flowers);
+  grass = carpet(blades(L ? 5 : 4, L === 2 ? 2 : 1), [5200, 9800, 26000][L], [52, 78, 104][L], mat('capim'), 11);
+  flowers = carpet(flower(), [620, 1200, 3000][L], [52, 74, 96][L], mat('flor'), 12); grass.name = 'capim'; flowers.name = 'flores'; scene.add(grass, flowers);
 }
 function dispose(scene) { for (const m of [grass, flowers]) if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 export const meshes = () => [grass, flowers];

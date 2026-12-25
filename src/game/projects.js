@@ -53,6 +53,6 @@ export function buildOne(id) { if (built[id] || !PROJ[id]) return; built[id] = 1
 export const restore = () => { for (const k in S.proj) buildOne(k); };
 // uma única luz quente, que mora no fogo ou no lampião mais perto (assim nenhum material recompila)
 export const glows = []; let glow = null, gw = null;
-export function initGlow() { glow = new T.PointLight(0xffa04a, 0, 19, 1.35); glow.position.set(0, -50, 0); G.scene.add(glow); }
+export const fogo = () => glow; export function initGlow() { glow = new T.PointLight(0xffa04a, 0, 19, 1.35); glow.position.set(0, -50, 0); G.scene.add(glow); }
 function glowTick(dt) { const p = pl.pos, n = U.uNight.value; let best = null, bd = 28; if (n > .05) for (const g of glows) { const d = dist2(g[0], g[2], p.x, p.z) - (g[4] ? 6 : 0); if (d < bd) { bd = d; best = g; } } if (best !== gw) { glow.intensity = damp(glow.intensity, 0, 7, dt); if (glow.intensity < .3) { gw = best; glow.intensity = 0; if (gw) glow.position.set(gw[0], gw[1], gw[2]); } return; } if (gw) glow.intensity = damp(glow.intensity, gw[3] * n * (gw[4] ? .9 + Math.sin(G.t * 13) * .07 + Math.sin(G.t * 7.3) * .06 : 1), 5, dt); }
 export function update(dt) { if (glow) glowTick(dt); const p = pl.pos; for (const a of anims) if (dist2(a.x, a.z, p.x, p.z) < (a.R || 75)) a.f(G.t, dt); }

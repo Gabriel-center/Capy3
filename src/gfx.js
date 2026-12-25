@@ -8,7 +8,7 @@ import * as water from './world/water.js';
 import { damp, clamp } from './util.js';
 
 let rt, half = [], quadS, quadC, tri, mBright, mBlur, mOut; export const post = { vig: 1, fade: 0, fadeCol: new T.Color(0x05070f), sepia: 0, blur: 0 };
-export let mobile = false; let dpr = 1, dprMax = 1, slowT = 0, fastT = 0; export const perf = { ms: 16, dpr: 1, calls: 0, tris: 0 };
+export let mobile = false; let dpr = 1, dprMax = 1, teto = 9, qs = 0, slowT = 0, fastT = 0; export const perf = { ms: 16, dpr: 1, calls: 0, tris: 0 };
 export function init(canvas) {
   mobile = matchMedia('(pointer:coarse)').matches;
   const r = G.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -32,17 +32,19 @@ export function setQuality(l, rebuild = true) {
   if (rebuild) { grass.build(G.scene); flora.refresh(U.uCam.value.x, U.uCam.value.z, G.camera, true); }
   resize();
 }
-export function resize() {
+export function resize() { qs = 0;
   const w = innerWidth, h = innerHeight, r = G.renderer; r.setPixelRatio(dpr); r.setSize(w, h, false); const c = G.camera; c.aspect = w / h; c.userData.base = c.aspect < 1 ? 62 : c.aspect < 1.4 ? 54 : 48; c.fov = c.userData.base; c.updateProjectionMatrix(); perf.dpr = dpr;
   rt?.dispose(); half.forEach(x => x.dispose()); half = []; rt = null; if (Q.level < 2) return;
   const W = Math.floor(w * dpr), H = Math.floor(h * dpr); rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 });
   for (const k of [4, 4, 12, 12]) half.push(new T.WebGLRenderTarget(Math.max(2, W / k | 0), Math.max(2, H / k | 0), { type: T.HalfFloatType, depthBuffer: false }));
 }
 const pass = (m, to) => { tri.material = m; G.renderer.setRenderTarget(to); G.renderer.render(quadS, quadC); };
+const pf = new T.Vector3(); const pula = () => { const f = U.uFocus.value, d = pf.distanceToSquared(f) > 9; if (d) pf.copy(f); return d; };
 export function render() {
   if (globalThis.semdesenho) return;
   const r = G.renderer, t0 = performance.now(); r.info.reset();
   water.renderReflection(r, G.scene, G.camera, [...grass.meshes()].filter(Boolean));
+  if (Q.level < 2) { r.shadowMap.autoUpdate = false; if (++qs % (ritmo.alvo > 25 ? 2 : 3) === 0 || qs < 4 || pula()) r.shadowMap.needsUpdate = true; } else r.shadowMap.autoUpdate = true;   // sombra em quadros alternados: metade do trabalho, ninguém vê
   if (!rt) { r.setRenderTarget(null); r.render(G.scene, G.camera); }
   else {
     const tm = r.toneMapping; r.setRenderTarget(rt); r.render(G.scene, G.camera); r.shadowMap.autoUpdate = false;
@@ -53,9 +55,26 @@ export function render() {
   }
   perf.calls = r.info.render.calls; perf.tris = r.info.render.triangles; perf.cpu = performance.now() - t0;
 }
-// se o aparelho sofre, a resolução cede antes do jogo engasgar
-export function adapt(dt) {
-  perf.ms = damp(perf.ms, dt * 1000, 1.5, dt); const goal = mobile ? 30 : 20;
-  if (perf.ms > goal + 4) { slowT += dt; fastT = 0; } else if (perf.ms < goal - 6) { fastT += dt; slowT = 0; } else slowT = fastT = 0;
-  if (slowT > 2.5 && dpr > .7) { slowT = 0; dpr = Math.max(.7, dpr * .85); resize(); } else if (fastT > 14 && dpr < dprMax) { fastT = 0; dpr = Math.min(dprMax, dpr * 1.12); resize(); }
+// ritmo: 60 quando dá, 30 bem marcado quando não dá. Quadro regular parece mais liso do que quadro corrido.
+export const ritmo = { alvo: 0 }; export const cedo = ms => ritmo.alvo && ms < ritmo.alvo - 5;
+// se o aparelho sofre, primeiro o ritmo, depois a resolução cedem antes do jogo engasgar
+export function adapt(dt, soDesce) {
+  perf.ms = damp(perf.ms, dt * 1000, 1.5, dt); const t30 = ritmo.alvo > 25, goal = t30 ? 33.4 : mobile ? 16.7 : 20;
+  if (perf.ms > goal + (t30 ? 5 : 4)) { slowT += dt; fastT = 0; } else if (perf.ms < goal - 6 || t30 && perf.ms < 34.5) { fastT += dt; slowT = 0; } else slowT = fastT = 0;
+  if (slowT > (soDesce ? .9 : 2.2)) { slowT = 0; if (mobile && !t30) { ritmo.alvo = 33.4; perf.ms = 33.4; } else if (dpr > .7) { dpr = Math.max(.7, dpr * .85); teto = dpr; resize(); } else if (!t30) { ritmo.alvo = 33.4; perf.ms = 33.4; } }
+  else if (!soDesce && !mobile && fastT > 14 && dpr < Math.min(dprMax, teto)) { fastT = 0; dpr = Math.min(dprMax, dpr * 1.12); resize(); }
+}
+// mede o aparelho de verdade atrás da tela de carregar e escolhe qualidade, resolução e ritmo antes de a abertura começar
+const px1 = new Uint8Array(4); function custo(n) { const gl = G.renderer.getContext(), v = []; for (let i = 0; i < n + 1; i++) { const t = performance.now(); render(); G.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); if (i) v.push(performance.now() - t); if (i && v.reduce((a, b) => a + b) > 700) break; } return v.sort((a, b) => a - b)[v.length >> 1]; }
+export async function mede(livre) {
+  const pausa = () => new Promise(r => setTimeout(r, 0)); let ms = custo(4); await pausa();
+  if (livre) { while (ms > (mobile ? 19 : 13) && Q.level > 0) { setQuality(Q.level - 1); custo(1); await pausa(); ms = custo(4); await pausa(); } }
+  for (let i = 0; i < 4 && ms > (mobile ? 25 : 15) && dpr > .75; i++) { dpr = Math.max(.75, dpr * clamp(Math.sqrt((mobile ? 23 : 13) / ms), .7, .92)); teto = dpr; resize(); ms = custo(3); await pausa(); }
+  ritmo.alvo = mobile ? (ms < 9.5 ? 16.7 : 33.4) : ms > 26 ? 33.4 : 0; perf.ms = ritmo.alvo || 16; perf.medido = ms; return ms;
+}
+// tudo que um dia vai aparecer passa uma vez pela placa, num cantinho escondido: nada é preparado no meio da brincadeira
+export async function aquece() {
+  const r = G.renderer, v = []; G.scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite || o.isGroup) { v.push([o, o.visible, o.frustumCulled]); if (!(o.isInstancedMesh && !o.count)) o.visible = true; o.frustumCulled = false; } });
+  try { r.setRenderTarget(rt); await Promise.race([r.compileAsync(G.scene, G.camera), new Promise(f => setTimeout(f, 9000))]); r.setScissorTest(true); r.setScissor(0, 0, 8, 8); if (rt) { rt.scissorTest = true; rt.scissor.set(0, 0, 8, 8); } render(); r.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px1); } catch (e) { console.error('aquece', e); }
+  r.setScissorTest(false); if (rt) { rt.scissorTest = false; rt.scissor.set(0, 0, rt.width, rt.height); } for (const [o, a, b] of v) { o.visible = a; o.frustumCulled = b; }
 }
